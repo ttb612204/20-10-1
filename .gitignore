@@ -1,0 +1,11 @@
+# Giữ ảnh gốc cục bộ riêng tư, không đẩy lên Git (ảnh đã mã hóa Base64 trong js/photos-data.js)
+img/
+*.jpg
+*.jpeg
+*.png
+*.jfif
+*.webp
+assets/images/
+
+.DS_Store
+Thumbs.db

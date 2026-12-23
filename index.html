@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Merry Christmas — Bùi Thị Hương Giang ✨🎄</title>
+
+  <!-- Google Fonts: Playfair Display + Be Vietnam Pro + Caveat -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Caveat:wght@600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-palette="champagne">
+
+  <!-- Background Atmosphere: Aurora Borealis + Sky Wish Stars + Santa Sleigh -->
+  <div class="aurora-layer" aria-hidden="true">
+    <div class="aurora-band band-1"></div>
+    <div class="aurora-band band-2"></div>
+  </div>
+  <div id="sky-wishes-layer" class="sky-wishes-layer" aria-label="Bầu trời điều ước"></div>
+
+  <!-- Santa Sleigh Flying Across the Night Sky -->
+  <div id="santa-sleigh" class="santa-sleigh" aria-hidden="true">
+    <span class="santa-silhouette">🦌🦌🦌🛷🎅</span>
+    <span class="santa-trail"></span>
+  </div>
+  <div id="gift-drop-layer" class="gift-drop-layer"></div>
+
+  <!-- Interactive 3D Name Tree Canvas + 3-Layer Snowfall Canvas -->
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
+  <canvas id="tree-canvas" aria-label="Cây thông Noel 3D xếp bằng tên Bùi Thị Hương Giang"></canvas>
+
+  <!-- Christmas Piano Audio -->
+  <audio id="bg-audio" loop preload="auto" src="assets/audio/christmas.mp3"></audio>
+
+  <!-- ======================================================================
+       OPENING CURTAIN: THẮP SÁNG NGÔI SAO GIÁNG SINH
+       ====================================================================== -->
+  <section id="intro-overlay" class="intro-overlay is-visible" aria-label="Thắp sáng cây thông Giáng Sinh">
+    <div class="intro-box">
+      <div class="intro-kicker">MERRY CHRISTMAS • 24.12</div>
+
+      <button type="button" id="btn-ignite-tree" class="north-star-btn" aria-label="Chạm để thắp sáng cây thông Giáng Sinh">
+        <span class="star-halo"></span>
+        <span class="star-core">✦</span>
+      </button>
+
+      <h1 class="intro-title">
+        Cây Thông Ánh Sao<br>
+        <span class="gold-name">Bùi Thị Hương Giang</span>
+      </h1>
+
+      <p class="intro-sub">
+        Chạm vào ngôi sao Bắc Đẩu để thắp sáng cây thông 3D được dệt nên từ chính tên của cậu giữa đêm Giáng Sinh lung linh.
+      </p>
+
+      <button type="button" id="btn-enter-noel" class="btn-primary-gold">
+        <span>✨ Thắp sáng cây thông Noel</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       TOP STUDIO HEADER (BRAND, 5 PALETTES, MUSIC PLAYER, SFX)
+       ====================================================================== -->
+  <header class="noel-topbar" id="noel-topbar">
+    <div class="brand-cluster">
+      <span class="brand-snowflake" aria-hidden="true">❄</span>
+      <div class="brand-info">
+        <span class="brand-title">Starlight Name Tree</span>
+        <span class="brand-recipient">Bùi Thị Hương Giang • 24.12</span>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <!-- 5 Curated Color Palettes -->
+      <div class="palette-picker" role="group" aria-label="Chọn 5 bảng màu ánh sáng">
+        <button type="button" class="swatch is-active" data-palette="champagne" title="Champagne Gold"></button>
+        <button type="button" class="swatch" data-palette="aurora" title="Arctic Aurora"></button>
+        <button type="button" class="swatch" data-palette="royal" title="Royal Noel"></button>
+        <button type="button" class="swatch" data-palette="rose" title="Rose Winter"></button>
+        <button type="button" class="swatch" data-palette="diamond" title="Frozen Diamond"></button>
+      </div>
+
+      <!-- SFX Toggle -->
+      <button type="button" id="btn-sfx" class="icon-pill" title="Bật / Tắt tiếng chuông Giáng Sinh">
+        <span id="sfx-icon">🔔</span>
+      </button>
+
+      <!-- Snowflake Vinyl Music Player -->
+      <div id="music-player" class="music-pill" role="button" tabindex="0" aria-label="Bật hoặc tạm dừng nhạc Giáng Sinh">
+        <div class="music-disc" aria-hidden="true">♫</div>
+        <div class="music-meta">
+          <span class="music-name">Jingle Bells Piano</span>
+          <span class="music-state" id="music-state">Chạm để phát</span>
+        </div>
+        <div class="music-eq" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Subtle On-Screen Interaction Hint -->
+  <div class="stage-hint-pill" id="stage-hint">
+    <span>👆 Kéo để xoay 360° • Chạm <b>Ngôi sao</b> để tạo sóng sáng • Chạm <b>5 Quả châu ảnh</b> để mở quả cầu tuyết</span>
+  </div>
+
+  <!-- ======================================================================
+       FLOATING GLASS DOCK (4 MORPH SHAPES + GIFT + WISH + SANTA + POSTCARD)
+       ====================================================================== -->
+  <nav class="noel-dock" id="noel-dock" aria-label="Bảng điều khiển Cây Thông 3D">
+    <div class="dock-group">
+      <button type="button" class="dock-btn is-active" data-shape="tree" title="Dạng Cây Thông 3D">
+        <span>🎄</span><span class="dock-lbl">Cây thông</span>
+      </button>
+      <button type="button" class="dock-btn" data-shape="heart" title="Biến hình Trái Tim 3D">
+        <span>💖</span><span class="dock-lbl">Trái tim</span>
+      </button>
+      <button type="button" class="dock-btn" data-shape="galaxy" title="Biến hình Xoáy Thiên Hà">
+        <span>🌌</span><span class="dock-lbl">Thiên hà</span>
+      </button>
+      <button type="button" class="dock-btn" data-shape="sky" title="Biến hình Bầu Trời Đèn Sao">
+        <span>🏮</span><span class="dock-lbl">Đèn sao</span>
+      </button>
+    </div>
+
+    <div class="dock-divider" aria-hidden="true"></div>
+
+    <div class="dock-group">
+      <button type="button" id="btn-open-letter" class="dock-btn accent" title="Mở Hộp Quà & Thiệp Giáng Sinh">
+        <span>🎁</span><span class="dock-lbl">Hộp quà</span>
+      </button>
+      <button type="button" id="btn-open-wish" class="dock-btn" title="Gửi điều ước lên bầu trời sao">
+        <span>🌠</span><span class="dock-lbl">Ước nguyện</span>
+      </button>
+      <button type="button" id="btn-call-santa" class="dock-btn" title="Gọi Ông Già Noel & Tuần Lộc thả quà">
+        <span>🛷</span><span class="dock-lbl">Tuần lộc</span>
+      </button>
+      <button type="button" id="btn-snapshot" class="dock-btn" title="Tải ảnh bưu thiếp cây thông (.PNG)">
+        <span>📸</span><span class="dock-lbl">Lưu thiệp</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ======================================================================
+       MODAL 1: PHYSICS SNOWGLOBE VIEWER (5 QUẢ CHÂU ẢNH THẬT)
+       ====================================================================== -->
+  <div id="snowglobe-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Quả cầu tuyết kỷ niệm" aria-hidden="true">
+    <div class="snowglobe-card">
+      <button type="button" class="modal-close" id="btn-close-globe" aria-label="Đóng">&times;</button>
+
+      <span class="modal-eyebrow" id="globe-tag">Quả Châu #01</span>
+
+      <!-- Interactive Glass Snowglobe with Physics Snow Inside -->
+      <div class="globe-stage">
+        <button type="button" class="globe-nav prev" id="btn-globe-prev" aria-label="Ảnh trước">‹</button>
+
+        <div class="snowglobe-assembly" id="snowglobe-assembly">
+          <div class="globe-dome">
+            <img id="globe-img" src="" alt="Ảnh kỷ niệm Bùi Thị Hương Giang">
+            <canvas id="globe-snow-canvas" width="280" height="280" aria-hidden="true"></canvas>
+            <div class="globe-glass-glare" aria-hidden="true"></div>
+          </div>
+          <div class="globe-base">
+            <span class="globe-plaque">HƯƠNG GIANG • 24.12</span>
+          </div>
+        </div>
+
+        <button type="button" class="globe-nav next" id="btn-globe-next" aria-label="Ảnh tiếp theo">›</button>
+      </div>
+
+      <h3 class="globe-title" id="globe-title">Dịu Dàng & Ấm Áp</h3>
+      <p class="globe-wish" id="globe-wish"></p>
+
+      <div class="globe-actions">
+        <button type="button" id="btn-shake-globe" class="btn-primary-gold small">
+          <span>❄️ Lắc quả cầu tuyết</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 2: HỘP QUÀ & THIỆP CHÚC GIÁNG SINH + THẺ CÀO BĂNG TUYẾT
+       ====================================================================== -->
+  <div id="letter-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Thiệp chúc Giáng Sinh" aria-hidden="true">
+    <div class="letter-card">
+      <button type="button" class="modal-close dark" id="btn-close-letter" aria-label="Đóng">&times;</button>
+
+      <header class="noel-letter-head">
+        <span class="noel-seal" aria-hidden="true">❄</span>
+        <div>
+          <span class="letter-kicker">CHRISTMAS EVE • 24.12</span>
+          <h2 class="letter-heading">Giáng Sinh An Lành Nhé!</h2>
+        </div>
+      </header>
+
+      <div class="noel-letter-body">
+        <p class="salutation">Gửi <b>Bùi Thị Hương Giang</b>,</p>
+        <p>
+          Một mùa Giáng Sinh nữa lại về rồi! Giữa không khí se lạnh của đêm 24/12, chúc Hương Giang luôn thật ấm áp, bình an và có một buổi tối thật trọn vẹn, ngọt ngào bên những người thương yêu.
+        </p>
+        <p>
+          Mong rằng ánh sáng từ cây thông dệt bằng chính tên của cậu sẽ mang đến thật nhiều may mắn: mọi điều chưa trọn vẹn của năm cũ hãy để tuyết phủ qua nhẹ nhàng, để nhường chỗ cho thật nhiều niềm vui mới, sức khỏe dồi dào và những khoảnh khắc khiến cậu luôn mỉm cười thật tươi.
+        </p>
+        <p class="closing">
+          Merry Christmas! Chúc cô gái tháng 12 lúc nào cũng rạng rỡ, tự tin và hạnh phúc nhé! 🎄✨
+        </p>
+        <div class="letter-sign">— Gửi Hương Giang nhân đêm Noel 24/12 ✨ —</div>
+      </div>
+
+      <!-- Interactive Frost Silver Scratch Card -->
+      <div class="frost-scratch-section">
+        <div class="frost-head">
+          <span>❄️ <b>Thẻ Cào Băng Tuyết Bí Mật</b></span>
+          <span id="frost-pct">Đã cào: 0%</span>
+        </div>
+        <div class="frost-box" id="frost-box">
+          <div class="frost-prize">
+            <span>🌟</span>
+            <p>
+              <b>Điều ước đêm Noel giấu kín:</b><br>
+              "Chúc cho tất cả những mong ước thầm lặng nhất trong lòng Hương Giang đều sớm hóa thành hiện thực trong năm mới sắp tới!" ✨
+            </p>
+          </div>
+          <canvas id="frost-canvas" class="frost-canvas" width="360" height="145" aria-label="Cào lớp băng tuyết"></canvas>
+        </div>
+        <div class="frost-actions">
+          <button type="button" id="btn-frost-reveal" class="link-btn">Mở nhanh</button>
+          <button type="button" id="btn-frost-reset" class="link-btn" hidden>Cào lại</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 3: THẢ ĐIỀU ƯỚC LÊN BẦU TRỜI ĐÊM NOEL
+       ====================================================================== -->
+  <div id="wish-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Gửi điều ước lên bầu trời sao" aria-hidden="true">
+    <div class="wish-card">
+      <button type="button" class="modal-close" id="btn-close-wish" aria-label="Đóng">&times;</button>
+      <span class="modal-eyebrow">MAKE A CHRISTMAS WISH</span>
+      <h3>Thả Điều Ước Lên Bầu Trời 24/12</h3>
+      <p>Gõ một điều ước nhỏ của Hương Giang — nó sẽ hóa thành ngôi sao sáng bay lên bầu trời sau cây thông và lưu giữ lại mãi!</p>
+
+      <form id="wish-form" class="wish-form">
+        <input type="text" id="wish-input" maxlength="90" placeholder="Ví dụ: Năm mới bình an, vui vẻ và thật nhiều may mắn..." required>
+        <button type="submit" class="btn-primary-gold small">
+          <span>🌠 Thả lên bầu trời sao</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-banner" class="toast-banner" role="status" aria-live="polite"></div>
+
+  <!-- Scripts -->
+  <script src="js/photos-data.js"></script>
+  <script src="js/winter-fx.js"></script>
+  <script src="js/name-tree-3d.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
