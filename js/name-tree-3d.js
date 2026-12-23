@@ -416,26 +416,53 @@
         this.revealProgress = Math.min(1, this.revealProgress + 0.025);
       }
 
+      // Compute exact safe vertical stage between topbar (72px) and bottom dock + hint (116px)
       const cx = this.width / 2;
       const isMobile = this.width < 640;
-      const availH = Math.min(this.height * (isMobile ? 0.62 : 0.68), 540) * this.zoom;
-      const topY = this.height * (isMobile ? 0.21 : 0.19);
+      const safeTop = isMobile ? 74 : 84;
+      const safeBottom = this.height - (isMobile ? 108 : 118);
+      const safeH = Math.max(260, safeBottom - safeTop);
+
+      // Reserve clean space at top for "Merry Christmas" + Star, and bottom for Snow Ground
+      const headerOffset = Math.min(54, safeH * 0.11);
+      const availH = Math.min(safeH - headerOffset - 22, 500) * this.zoom;
+      const topY = safeTop + headerOffset + (safeH - headerOffset - 22 - availH) * 0.45;
       const bottomY = topY + availH;
-      const baseHalfW = Math.min(this.width * (isMobile ? 0.39 : 0.26), 215) * this.zoom;
+      const baseHalfW = Math.min(this.width * (isMobile ? 0.37 : 0.25), availH * 0.45, 210) * this.zoom;
 
-      // Subtle swaying tilt from pointer drag
-      const gentleSway = Math.sin(this.time * 0.9) * 2.5;
+      // Subtle glowing winter moon in upper-right night sky
+      ctx.save();
+      const moonX = this.width * (isMobile ? 0.84 : 0.8);
+      const moonY = safeTop + 34;
+      const moonR = isMobile ? 22 : 30;
+      const moonGlow = ctx.createRadialGradient(moonX, moonY, moonR * 0.2, moonX, moonY, moonR * 3.4);
+      moonGlow.addColorStop(0, 'rgba(255, 246, 214, 0.32)');
+      moonGlow.addColorStop(0.5, 'rgba(255, 232, 180, 0.08)');
+      moonGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = moonGlow;
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, moonR * 3.4, 0, Math.PI * 2);
+      ctx.fill();
 
-      // 1. "Merry Christmas" Calligraphy Header above the Star
+      ctx.fillStyle = 'rgba(255, 248, 226, 0.9)';
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Subtle swaying tilt
+      const gentleSway = Math.sin(this.time * 0.9) * 2;
+
+      // 1. "Merry Christmas" Calligraphy Header cleanly above the Star (never overlaps topbar!)
       ctx.save();
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      const titleSize = Math.max(24, Math.min(44, availH * 0.088));
+      const titleSize = Math.max(22, Math.min(40, availH * 0.084));
       ctx.font = `700 italic ${titleSize.toFixed(1)}px "Playfair Display", Georgia, serif`;
       ctx.fillStyle = theme.secondary;
       ctx.shadowColor = theme.glow;
       ctx.shadowBlur = 16 + beat * 12;
-      ctx.fillText('Merry Christmas', cx, topY - 46 * this.zoom);
+      ctx.fillText('Merry Christmas', cx, topY - 38 * this.zoom);
       ctx.restore();
 
       // 2. Glowing Neon Scalloped Pine Branch Silhouette (Left & Right Boughs + Flat Glowing Base)
@@ -577,34 +604,36 @@
         ctx.restore();
       }
 
-      // 5. 5 Clickable Crystal Photo Ornaments Hanging Gracefully Along the Outer Branches
+      // 5. 5 Clickable Crystal Photo Ornaments Hanging Naturally at the Pine Branch Tips
       this.projectedOrnaments = [];
       const ornCoords = [
-        { t: 0.25, side: -1, extra: 26 },
-        { t: 0.42, side: 1, extra: 28 },
-        { t: 0.60, side: -1, extra: 30 },
-        { t: 0.77, side: 1, extra: 30 },
-        { t: 0.92, side: -1, extra: 32 }
+        { t: 0.285, side: -1 },
+        { t: 0.428, side: 1 },
+        { t: 0.571, side: -1 },
+        { t: 0.714, side: 1 },
+        { t: 0.857, side: -1 }
       ];
 
       this.ornaments.forEach((o, idx) => {
         const cfg = ornCoords[idx % ornCoords.length];
-        const ox = cx + cfg.side * (Math.pow(cfg.t, 0.94) * baseHalfW + cfg.extra * this.zoom) + gentleSway * cfg.t;
-        const oy = topY + 18 + cfg.t * (availH - 24) + Math.sin(this.time * 2 + idx) * 3;
-        const r = (o.hovered ? 25 : 21 + beat * 2) * this.zoom;
+        const branchTipX = cx + cfg.side * (Math.pow(cfg.t, 0.94) * baseHalfW) + gentleSway * cfg.t;
+        const branchTipY = topY + 14 + cfg.t * (availH - 14);
+        const r = (o.hovered ? 24 : Math.max(15, Math.min(21, availH * 0.042)) + beat * 1.8) * this.zoom;
+        const ox = branchTipX + cfg.side * (r * 0.72);
+        const oy = branchTipY + r * 0.65 + Math.sin(this.time * 2 + idx) * 2.5;
 
-        // Subtle golden thread connecting branch to ornament
+        // Golden ornament hook connecting branch tip to bauble
         ctx.save();
-        ctx.strokeStyle = theme.glow;
-        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = theme.outline;
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.moveTo(ox - cfg.side * 16 * this.zoom, oy - r - 8);
+        ctx.moveTo(branchTipX, branchTipY);
         ctx.lineTo(ox, oy - r);
         ctx.stroke();
         ctx.restore();
 
         this.drawOrnamentCircle(ctx, ox, oy, r, o, theme, beat, 1);
-        this.projectedOrnaments.push({ idx: o.idx, x: ox, y: oy, r: r + 4, rz: 0, ref: o });
+        this.projectedOrnaments.push({ idx: o.idx, x: ox, y: oy, r: r + 5, rz: 0, ref: o });
       });
 
       // 6. Crowning 5-Point Glowing Star at the Apex

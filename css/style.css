@@ -375,9 +375,8 @@ button { font-family: inherit; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 22px;
+  padding: 14px 26px;
   gap: 12px;
-  flex-wrap: wrap;
   pointer-events: none;
 }
 
@@ -389,15 +388,17 @@ button { font-family: inherit; }
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 7px 14px;
+  height: 42px;
+  padding: 0 16px 0 12px;
   border-radius: 999px;
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(14px);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
 }
 
 .brand-snowflake {
-  font-size: 1.25rem;
+  font-size: 1.15rem;
   color: var(--accent);
   animation: spinSlow 18s linear infinite;
 }
@@ -405,16 +406,18 @@ button { font-family: inherit; }
 .brand-info {
   display: flex;
   flex-direction: column;
+  line-height: 1.15;
 }
 
 .brand-title {
   font-family: var(--font-display);
-  font-size: 0.98rem;
+  font-size: 0.92rem;
   font-weight: 700;
+  letter-spacing: 0.2px;
 }
 
 .brand-recipient {
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   color: var(--text-muted);
 }
 
@@ -422,31 +425,32 @@ button { font-family: inherit; }
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
 }
 
 .palette-picker {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 12px;
+  gap: 7px;
+  height: 42px;
+  padding: 0 14px;
   border-radius: 999px;
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(14px);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
 }
 
 .swatch {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   border: 2px solid transparent;
   cursor: pointer;
   transition: transform 0.2s var(--ease-spring), border-color 0.2s ease;
 }
 
-.swatch:hover { transform: scale(1.18); }
-.swatch.is-active { border-color: #ffffff; transform: scale(1.18); }
+.swatch:hover { transform: scale(1.2); }
+.swatch.is-active { border-color: #ffffff; transform: scale(1.2); box-shadow: 0 0 8px rgba(255, 255, 255, 0.5); }
 
 .swatch[data-palette="champagne"] { background: linear-gradient(135deg, #fff0c2, #d49642); }
 .swatch[data-palette="aurora"]    { background: linear-gradient(135deg, #80f0dc, #9f7aea); }
@@ -455,8 +459,8 @@ button { font-family: inherit; }
 .swatch[data-palette="diamond"]   { background: linear-gradient(135deg, #e8f7ff, #5bb3f5); }
 
 .icon-pill {
-  width: 36px;
-  height: 36px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
@@ -465,7 +469,8 @@ button { font-family: inherit; }
   display: flex;
   align-items: center;
   justify-content: center;
-  backdrop-filter: blur(14px);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
   transition: transform 0.2s var(--ease-spring);
 }
 
@@ -475,11 +480,13 @@ button { font-family: inherit; }
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  padding: 5px 13px 5px 7px;
+  height: 42px;
+  padding: 0 14px 0 7px;
   border-radius: 999px;
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(14px);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
   cursor: pointer;
   user-select: none;
 }
@@ -504,10 +511,11 @@ button { font-family: inherit; }
 .music-meta {
   display: flex;
   flex-direction: column;
+  line-height: 1.18;
 }
 
-.music-name { font-size: 0.76rem; font-weight: 600; }
-.music-state { font-size: 0.66rem; color: var(--text-muted); }
+.music-name { font-size: 0.75rem; font-weight: 600; }
+.music-state { font-size: 0.64rem; color: var(--text-muted); }
 
 .music-eq {
   display: flex;
@@ -535,47 +543,48 @@ button { font-family: inherit; }
   100% { height: 12px; }
 }
 
-/* Stage Hint Pill */
+/* Stage Hint Pill — Positioned cleanly above bottom dock so top area stays 100% clear */
 .stage-hint-pill {
   position: fixed;
-  top: 72px;
+  bottom: 76px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 20;
-  padding: 6px 16px;
+  padding: 5px 15px;
   border-radius: 999px;
-  background: rgba(10, 18, 32, 0.52);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  font-size: 0.76rem;
-  color: var(--text-muted);
+  background: rgba(8, 15, 28, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  font-size: 0.72rem;
+  color: rgba(200, 214, 232, 0.82);
   backdrop-filter: blur(8px);
   pointer-events: none;
   white-space: nowrap;
-  max-width: 94vw;
+  max-width: 92vw;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .stage-hint-pill b {
   color: var(--accent);
+  font-weight: 600;
 }
 
 /* 4. FLOATING GLASS DOCK */
 .noel-dock {
   position: fixed;
-  bottom: 18px;
+  bottom: 16px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 30;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 7px 10px;
+  gap: 6px;
+  padding: 6px 8px;
   border-radius: 999px;
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(18px);
-  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.48);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.52);
   max-width: 96vw;
   overflow-x: auto;
   scrollbar-width: none;
@@ -586,26 +595,27 @@ button { font-family: inherit; }
 .dock-group {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
 }
 
 .dock-divider {
   width: 1px;
-  height: 24px;
-  background: rgba(255, 255, 255, 0.16);
+  height: 22px;
+  background: rgba(255, 255, 255, 0.14);
   flex-shrink: 0;
+  margin: 0 2px;
 }
 
 .dock-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 13px;
+  padding: 8px 12px;
   border-radius: 999px;
   background: transparent;
   border: none;
   color: var(--text-muted);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -1007,23 +1017,36 @@ button { font-family: inherit; }
     padding: 10px 12px;
   }
 
-  .music-meta {
-    display: none;
+  .brand-cluster {
+    height: 38px;
+    padding: 0 12px 0 10px;
   }
+
+  .brand-title { font-size: 0.82rem; }
+  .brand-recipient { display: none; }
+
+  .palette-picker {
+    height: 38px;
+    padding: 0 10px;
+    gap: 5px;
+  }
+
+  .swatch { width: 14px; height: 14px; }
+  .icon-pill { width: 38px; height: 38px; }
+  .music-pill { height: 38px; padding: 0 10px 0 6px; }
+  .music-meta { display: none; }
 
   .stage-hint-pill {
-    top: auto;
-    bottom: 74px;
-    font-size: 0.7rem;
+    bottom: 68px;
+    font-size: 0.66rem;
+    padding: 4px 12px;
   }
 
-  .dock-lbl {
-    display: none;
-  }
+  .dock-lbl { display: none; }
 
   .dock-btn {
-    padding: 9px 11px;
-    font-size: 1rem;
+    padding: 8px 10px;
+    font-size: 0.96rem;
   }
 
   .globe-dome {
