@@ -513,12 +513,24 @@
       ctx.stroke();
       ctx.restore();
 
+      // Soft glowing snow ground beneath the tree
+      ctx.save();
+      const groundGrad = ctx.createRadialGradient(cx, bottomY + 8, 12, cx, bottomY + 10, baseHalfW * 1.45);
+      groundGrad.addColorStop(0, theme.glow);
+      groundGrad.addColorStop(0.45, 'rgba(244, 248, 255, 0.14)');
+      groundGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = groundGrad;
+      ctx.beginPath();
+      ctx.ellipse(cx, bottomY + 10, baseHalfW * 1.45, 22 * this.zoom, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
       // 3. Progressive Pyramid Name Lines Stacked Inside the Tree
       const lineCount = PYRAMID_LINES.length;
       const startTextY = topY + 34 * this.zoom;
       const endTextY = bottomY - 16 * this.zoom;
       const lineStep = (endTextY - startTextY) / Math.max(1, lineCount - 1);
-      const fontSize = Math.max(11, Math.min(20, lineStep * 0.74));
+      const fontSize = Math.max(11, Math.min(20, lineStep * 0.76));
 
       ctx.save();
       ctx.textAlign = 'center';
@@ -536,13 +548,14 @@
           : 0;
 
         const isLastLine = i === lineCount - 1;
-        const fs = fontSize * (isLastLine ? 1.06 : 1) * (1 + waveBoost * 0.14);
+        const fs = fontSize * (isLastLine ? 1.08 : 1) * (1 + waveBoost * 0.14);
+        const maxLineW = Math.max(36, Math.pow(Math.max(0.16, t), 0.94) * baseHalfW * 1.72);
         ctx.font = `${isLastLine ? '700' : '600'} ${fs.toFixed(1)}px "Playfair Display", Georgia, serif`;
-        ctx.globalAlpha = lineReveal * (0.86 + waveBoost * 0.14);
+        ctx.globalAlpha = lineReveal * (0.9 + waveBoost * 0.1);
         ctx.fillStyle = waveBoost > 0.3 ? '#ffffff' : theme.primary;
         ctx.shadowColor = theme.glow;
-        ctx.shadowBlur = 10 + beat * 10 + waveBoost * 18;
-        ctx.fillText(PYRAMID_LINES[i], x, y);
+        ctx.shadowBlur = 12 + beat * 10 + waveBoost * 18;
+        ctx.fillText(PYRAMID_LINES[i], x, y, maxLineW);
       }
       ctx.restore();
 
