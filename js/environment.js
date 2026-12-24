@@ -55,9 +55,19 @@
       this.windTarget = 0.25;
       this.windCurrent = 0.25;
 
-      // Golden bursts & Winter Fireworks
+      // Golden & Strawberry-Pink bursts & Winter Fireworks
       this.bursts = [];
       this.fireworks = [];
+
+      // Living Kawaii Characters State (Interactive!)
+      this.snowmanJump = 0;
+      this.reindeerJump = 0;
+      this.speechBubble = null; // { target: 'snowman'|'reindeer', text, timer }
+      this.snowmanPos = { x: 0, y: 0, scale: 1 };
+      this.reindeerPos = { x: 0, y: 0, scale: 1 };
+
+      // Cute Sliding Penguin Easter Egg
+      this.penguin = { active: false, progress: 0, nextTimer: 9 };
 
       // Artistic Vector Santa Sleigh & Multiple Dropping Parachute Gifts
       this.santa = { active: false, progress: 0, wake: [], droppedCount: 0, onCatch: null };
@@ -202,25 +212,26 @@
       const rand = mulberry32(88421);
       const isMobile = w < 640;
 
-      // LAYER 1 — DREAMY COZY PASTEL-WINTER SKY (WARM TWILIGHT BLUE + SOFT BLUSH-GOLD GLOW)
+      // LAYER 1 — COZY KAWAII PASTEL WINTER SKY (DREAMY BLUE-VIOLET TO SOFT BLUSH HORIZON)
       const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.86);
-      skyGrad.addColorStop(0, '#0c162c');
-      skyGrad.addColorStop(0.38, '#152748');
-      skyGrad.addColorStop(0.72, '#223d66');
-      skyGrad.addColorStop(1, '#314f7a');
+      skyGrad.addColorStop(0, '#121c3a');
+      skyGrad.addColorStop(0.42, '#213361');
+      skyGrad.addColorStop(0.76, '#39487a');
+      skyGrad.addColorStop(1, '#58527d');
       ctx.fillStyle = skyGrad;
       ctx.fillRect(0, 0, w, h);
 
-      // Soft Pastel Aurora Glow (Warm Rose-Peach + Champagne Gold + Ice Blue)
-      const a1 = ctx.createRadialGradient(w * 0.25, h * 0.24, 20, w * 0.25, h * 0.24, w * 0.54);
-      a1.addColorStop(0, 'rgba(255, 198, 214, 0.14)');
+      // Soft Pastel Aurora Glow (Strawberry Blush + Butter Gold + Ice Blue)
+      const a1 = ctx.createRadialGradient(w * 0.24, h * 0.24, 20, w * 0.24, h * 0.24, w * 0.56);
+      a1.addColorStop(0, 'rgba(255, 192, 212, 0.22)');
       a1.addColorStop(0.5, pal.aurora1);
       a1.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = a1;
       ctx.fillRect(0, 0, w, h);
 
-      const a2 = ctx.createRadialGradient(w * 0.76, h * 0.26, 20, w * 0.76, h * 0.26, w * 0.48);
-      a2.addColorStop(0, pal.aurora2);
+      const a2 = ctx.createRadialGradient(w * 0.76, h * 0.26, 20, w * 0.76, h * 0.26, w * 0.50);
+      a2.addColorStop(0, 'rgba(255, 224, 178, 0.18)');
+      a2.addColorStop(0.55, pal.aurora2);
       a2.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = a2;
       ctx.fillRect(0, 0, w, h);
@@ -289,19 +300,27 @@
       ctx.fillStyle = moonGrad;
       ctx.fillRect(moonX - moonR, moonY - moonR, moonR * 2, moonR * 2);
 
-      // Subtle moon craters
-      const craters = [
-        { dx: -0.25, dy: -0.1, r: 0.22 },
-        { dx: 0.22, dy: 0.18, r: 0.28 },
-        { dx: -0.05, dy: 0.34, r: 0.16 },
-        { dx: 0.3, dy: -0.24, r: 0.14 }
-      ];
-      ctx.fillStyle = 'rgba(110, 128, 152, 0.14)';
-      craters.forEach((c) => {
-        ctx.beginPath();
-        ctx.arc(moonX + c.dx * moonR, moonY + c.dy * moonR, c.r * moonR, 0, Math.PI * 2);
-        ctx.fill();
-      });
+      // Cute Sleeping Moon Face (closed smiling eyes + rosy blush cheeks!)
+      ctx.strokeStyle = 'rgba(128, 98, 76, 0.65)';
+      ctx.lineWidth = Math.max(1.2, moonR * 0.055);
+      ctx.lineCap = 'round';
+      // Left & right sleepy smiling eyes
+      ctx.beginPath();
+      ctx.arc(moonX - moonR * 0.26, moonY - moonR * 0.04, moonR * 0.14, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(moonX + moonR * 0.26, moonY - moonR * 0.04, moonR * 0.14, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+      // Tiny sweet smile
+      ctx.beginPath();
+      ctx.arc(moonX, moonY + moonR * 0.12, moonR * 0.12, 0.2 * Math.PI, 0.8 * Math.PI);
+      ctx.stroke();
+      // Rosy blush cheeks
+      ctx.fillStyle = 'rgba(255, 158, 178, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(moonX - moonR * 0.42, moonY + moonR * 0.14, moonR * 0.14, moonR * 0.08, 0, 0, Math.PI * 2);
+      ctx.ellipse(moonX + moonR * 0.42, moonY + moonR * 0.14, moonR * 0.14, moonR * 0.08, 0, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
 
       // LAYER 4 — 3-TIER ORGANIC DISTANT SNOW MOUNTAINS (MULTI-OCTAVE RIDGELINES)
@@ -507,216 +526,14 @@
       ctx.fillStyle = hillFront;
       ctx.fill();
 
-      // Soft lunar highlight along snowdrift crest
+      // Soft lunar highlight along snowdrift crest (Characters are now drawn live & animated!)
       ctx.beginPath();
       ctx.moveTo(0, h * 0.87);
       ctx.bezierCurveTo(w * 0.22, h * 0.845, w * 0.36, h * 0.88, w * 0.5, h * 0.868);
       ctx.bezierCurveTo(w * 0.66, h * 0.855, w * 0.82, h * 0.885, w, h * 0.86);
-      ctx.strokeStyle = 'rgba(235, 244, 255, 0.38)';
-      ctx.lineWidth = 2.2;
-      ctx.stroke();
-
-      // CUTE VECTOR SNOWMAN (with blush cheeks, carrot nose, cozy red scarf & beanie) on left snowbank!
-      const smScale = isMobile ? 0.65 : 0.92;
-      const smX = w * (isMobile ? 0.22 : 0.29);
-      const smY = h * 0.875;
-      ctx.save();
-      ctx.translate(smX, smY);
-      ctx.scale(smScale, smScale);
-
-      // Soft shadow under snowman
-      ctx.fillStyle = 'rgba(6, 12, 24, 0.38)';
-      ctx.beginPath();
-      ctx.ellipse(0, 3, 22, 6, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Lower snowball
-      const sb1 = ctx.createRadialGradient(-5, -18, 2, 0, -14, 22);
-      sb1.addColorStop(0, '#ffffff');
-      sb1.addColorStop(1, '#c9dbf0');
-      ctx.fillStyle = sb1;
-      ctx.beginPath();
-      ctx.arc(0, -14, 18, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Cute twig arms
-      ctx.strokeStyle = '#6b4228';
-      ctx.lineWidth = 2;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(-16, -18); ctx.lineTo(-28, -28);
-      ctx.moveTo(16, -18); ctx.lineTo(28, -26);
-      ctx.stroke();
-
-      // Upper snowball (head)
-      const sb2 = ctx.createRadialGradient(-4, -40, 2, 0, -37, 15);
-      sb2.addColorStop(0, '#ffffff');
-      sb2.addColorStop(1, '#d2e2f4');
-      ctx.fillStyle = sb2;
-      ctx.beginPath();
-      ctx.arc(0, -37, 13, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Cozy red scarf
-      ctx.fillStyle = '#c83e4d';
-      ctx.beginPath();
-      ctx.roundRect(-12, -28, 24, 6, 3);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.roundRect(4, -24, 6, 13, 3);
-      ctx.fill();
-
-      // Cute eyes & rosy blush cheeks
-      ctx.fillStyle = '#1b2230';
-      ctx.beginPath();
-      ctx.arc(-4.5, -39, 1.7, 0, Math.PI * 2);
-      ctx.arc(4.5, -39, 1.7, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = 'rgba(255, 145, 165, 0.55)';
-      ctx.beginPath();
-      ctx.arc(-7.5, -36, 2.6, 0, Math.PI * 2);
-      ctx.arc(7.5, -36, 2.6, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Little carrot nose
-      ctx.fillStyle = '#f28c38';
-      ctx.beginPath();
-      ctx.moveTo(0, -37);
-      ctx.lineTo(8, -35.5);
-      ctx.lineTo(0, -34);
-      ctx.closePath();
-      ctx.fill();
-
-      // Cute Santa beanie hat with white pom-pom
-      ctx.fillStyle = '#c83e4d';
-      ctx.beginPath();
-      ctx.moveTo(-11, -46);
-      ctx.quadraticCurveTo(0, -64, 12, -49);
-      ctx.lineTo(11, -46);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.roundRect(-12, -48, 24, 4.5, 2.5);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(10, -56, 3.8, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Little smile on snowman
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 1.4;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.arc(0, -34.5, 4.2, 0.2 * Math.PI, 0.8 * Math.PI);
-      ctx.stroke();
-
-      // Little buttons
-      ctx.fillStyle = '#2d3748';
-      ctx.beginPath();
-      ctx.arc(0, -16, 1.6, 0, Math.PI * 2);
-      ctx.arc(0, -9, 1.6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      // CUTE BABY REINDEER / WINTER BEAR COMPANION (on right snowbank — rosy cheeks, cute antlers & scarf!)
-      const rdScale = isMobile ? 0.62 : 0.88;
-      const rdX = w * (isMobile ? 0.78 : 0.71);
-      const rdY = h * 0.878;
-      ctx.save();
-      ctx.translate(rdX, rdY);
-      ctx.scale(rdScale, rdScale);
-
-      // Soft shadow
-      ctx.fillStyle = 'rgba(6, 12, 24, 0.35)';
-      ctx.beginPath();
-      ctx.ellipse(0, 3, 19, 5.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Fluffy warm caramel body
-      const bGrad = ctx.createRadialGradient(-3, -15, 2, 0, -13, 18);
-      bGrad.addColorStop(0, '#e3b083');
-      bGrad.addColorStop(1, '#a97148');
-      ctx.fillStyle = bGrad;
-      ctx.beginPath();
-      ctx.ellipse(0, -13, 14, 15, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Cream belly patch
-      ctx.fillStyle = '#faebd7';
-      ctx.beginPath();
-      ctx.ellipse(0, -11, 8.5, 10, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Little cute antlers
-      ctx.strokeStyle = '#734729';
+      ctx.strokeStyle = 'rgba(242, 248, 255, 0.42)';
       ctx.lineWidth = 2.4;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(-6, -42); ctx.lineTo(-10, -53);
-      ctx.moveTo(-8, -48); ctx.lineTo(-4, -52);
-      ctx.moveTo(6, -42); ctx.lineTo(10, -53);
-      ctx.moveTo(8, -48); ctx.lineTo(4, -52);
       ctx.stroke();
-
-      // Round cute ears
-      ctx.fillStyle = '#c48b5e';
-      ctx.beginPath();
-      ctx.ellipse(-12, -37, 5, 3.5, -0.4, 0, Math.PI * 2);
-      ctx.ellipse(12, -37, 5, 3.5, 0.4, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Big cute round head
-      const hGrad = ctx.createRadialGradient(-4, -36, 2, 0, -33, 15);
-      hGrad.addColorStop(0, '#ecc098');
-      hGrad.addColorStop(1, '#b57b4e');
-      ctx.fillStyle = hGrad;
-      ctx.beginPath();
-      ctx.arc(0, -33, 13.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Cream muzzle
-      ctx.fillStyle = '#fdf2e3';
-      ctx.beginPath();
-      ctx.ellipse(0, -29, 7, 5, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Sparkling big kawaii eyes
-      ctx.fillStyle = '#1b1a22';
-      ctx.beginPath();
-      ctx.arc(-5, -35, 2.2, 0, Math.PI * 2);
-      ctx.arc(5, -35, 2.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(-5.6, -35.8, 0.85, 0, Math.PI * 2);
-      ctx.arc(4.4, -35.8, 0.85, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Rosy blush cheeks
-      ctx.fillStyle = 'rgba(255, 145, 170, 0.55)';
-      ctx.beginPath();
-      ctx.ellipse(-8.5, -31.5, 3, 1.8, 0, 0, Math.PI * 2);
-      ctx.ellipse(8.5, -31.5, 3, 1.8, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Cute glowing Rudolph red button nose
-      ctx.fillStyle = '#e54d5e';
-      ctx.beginPath();
-      ctx.arc(0, -30.5, 2.6, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Cozy pastel mint-gold winter scarf
-      ctx.fillStyle = '#5ab89a';
-      ctx.beginPath();
-      ctx.roundRect(-11, -24, 22, 5.5, 3);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.roundRect(-9, -20, 5.5, 11, 2.5);
-      ctx.fill();
-      ctx.restore();
       ctx.restore();
     }
 
@@ -935,7 +752,7 @@
     renderForeground(ctx, w, h, dt, time, pal) {
       const speedMult = this.reducedMotion ? 0.25 : 1;
 
-      // Golden Christmas Fireflies drifting softly in the enchanted forest
+      // Cotton-Candy Fireflies (Butter Gold & Strawberry Pink) drifting warmly
       if (!this.reducedMotion && this.fireflies.length) {
         for (let i = 0; i < this.fireflies.length; i++) {
           const ff = this.fireflies[i];
@@ -946,18 +763,22 @@
           if (ff.y < h * 0.22) ff.y = h * 0.88;
           if (ff.y > h * 0.92) ff.y = h * 0.28;
 
-          const glowA = 0.18 + 0.62 * (0.5 + 0.5 * Math.sin(time * ff.speed + ff.phase));
-          const rad = ff.r * 3.4;
+          const glowA = 0.2 + 0.62 * (0.5 + 0.5 * Math.sin(time * ff.speed + ff.phase));
+          const rad = ff.r * 3.5;
+          const isPink = i % 3 === 0;
           const g = ctx.createRadialGradient(ff.x, ff.y, 0.2, ff.x, ff.y, rad);
-          g.addColorStop(0, `rgba(255, 244, 208, ${glowA.toFixed(2)})`);
-          g.addColorStop(0.45, `rgba(229, 192, 120, ${(glowA * 0.45).toFixed(2)})`);
-          g.addColorStop(1, 'rgba(229, 192, 120, 0)');
+          g.addColorStop(0, isPink ? `rgba(255, 224, 236, ${glowA.toFixed(2)})` : `rgba(255, 246, 214, ${glowA.toFixed(2)})`);
+          g.addColorStop(0.45, isPink ? `rgba(255, 168, 198, ${(glowA * 0.48).toFixed(2)})` : `rgba(243, 209, 142, ${(glowA * 0.45).toFixed(2)})`);
+          g.addColorStop(1, 'rgba(255, 200, 200, 0)');
           ctx.fillStyle = g;
           ctx.beginPath();
           ctx.arc(ff.x, ff.y, rad, 0, Math.PI * 2);
           ctx.fill();
         }
       }
+
+      // LIVING KAWAII CHARACTERS (Animated Snowman, Baby Reindeer & Sliding Penguin!)
+      this.drawAnimatedCharacters(ctx, w, h, dt, time);
 
       // Midground Snowflakes (softly dimmed right over center reading corridor)
       for (let i = 0; i < this.snowMid.length; i++) {
@@ -1023,20 +844,37 @@
         return true;
       });
 
-      // Subtle Golden Sparkle Bursts
+      // Cute Heart, Star & Sparkle Bursts!
       this.bursts = this.bursts.filter((b) => {
         b.vx *= 0.96;
-        b.vy = b.vy * 0.96 + 32 * dt;
+        b.vy = b.vy * 0.96 + 34 * dt;
         b.x += b.vx * dt;
         b.y += b.vy * dt;
         b.alpha -= b.decay * dt;
         if (b.alpha <= 0) return false;
         ctx.save();
+        ctx.translate(b.x, b.y);
         ctx.globalAlpha = Math.max(0, b.alpha);
         ctx.fillStyle = b.color;
-        ctx.beginPath();
-        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
-        ctx.fill();
+        if (b.shape === 'heart') {
+          const s = b.r * 1.45;
+          ctx.beginPath();
+          ctx.moveTo(0, s * 0.4);
+          ctx.bezierCurveTo(-s, -s * 0.3, -s * 0.5, -s, 0, -s * 0.3);
+          ctx.bezierCurveTo(s * 0.5, -s, s, -s * 0.3, 0, s * 0.4);
+          ctx.fill();
+        } else if (b.shape === 'star') {
+          const s = b.r * 1.6;
+          ctx.beginPath();
+          ctx.moveTo(0, -s); ctx.lineTo(s * 0.3, -s * 0.3); ctx.lineTo(s, 0);
+          ctx.lineTo(s * 0.3, s * 0.3); ctx.lineTo(0, s); ctx.lineTo(-s * 0.3, s * 0.3);
+          ctx.lineTo(-s, 0); ctx.lineTo(-s * 0.3, -s * 0.3); ctx.closePath();
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.arc(0, 0, b.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.restore();
         return true;
       });
@@ -1313,20 +1151,295 @@
     }
 
     spawnBurst(x, y, count = 28) {
-      const cols = ['#F3D69B', '#F7F0E2', '#E8B4AD', '#AEDCFF'];
+      const cols = ['#FFC2D4', '#FFE4A8', '#FFF8EE', '#AEDCFF', '#FFB3C6'];
       for (let i = 0; i < count; i++) {
         const a = Math.random() * Math.PI * 2;
-        const sp = 55 + Math.random() * 160;
+        const sp = 55 + Math.random() * 165;
+        const shape = i % 3 === 0 ? 'heart' : (i % 3 === 1 ? 'star' : 'dot');
         this.bursts.push({
           x, y,
           vx: Math.cos(a) * sp,
-          vy: Math.sin(a) * sp - 45,
-          r: 1.4 + Math.random() * 2.2,
+          vy: Math.sin(a) * sp - 52,
+          r: 2.2 + Math.random() * 2.5,
           alpha: 1,
-          decay: 0.9 + Math.random() * 0.7,
-          color: cols[Math.floor(Math.random() * cols.length)]
+          decay: 0.85 + Math.random() * 0.65,
+          color: cols[Math.floor(Math.random() * cols.length)],
+          shape
         });
       }
+    }
+
+    // =========================================================================
+    // LIVING KAWAII CHARACTERS (ANIMATED SNOWMAN + BABY REINDEER + PENGUIN)
+    // =========================================================================
+    drawAnimatedCharacters(ctx, w, h, dt, time) {
+      const isMobile = w < 640;
+      const beat = this.getAudioBeatLevel();
+
+      if (this.snowmanJump > 0) this.snowmanJump = Math.max(0, this.snowmanJump - dt * 2.4);
+      if (this.reindeerJump > 0) this.reindeerJump = Math.max(0, this.reindeerJump - dt * 2.4);
+      if (this.speechBubble) {
+        this.speechBubble.timer -= dt;
+        if (this.speechBubble.timer <= 0) this.speechBubble = null;
+      }
+
+      // 1. ANIMATED CUTE SNOWMAN (blinks, sways to music, jumps on tap!)
+      const smScale = isMobile ? 0.66 : 0.96;
+      const smX = w * (isMobile ? 0.2 : 0.27);
+      const smY = h * 0.875;
+      const smHop = Math.sin(this.snowmanJump * Math.PI) * 26;
+      const smSway = Math.sin(time * 2.2) * 0.045;
+      const smBlink = (time % 4.2) > 4.02;
+      this.snowmanPos = { x: smX, y: smY - 26 * smScale, r: 34 * smScale };
+
+      ctx.save();
+      ctx.translate(smX, smY - smHop);
+      ctx.scale(smScale, smScale);
+
+      ctx.fillStyle = 'rgba(6, 12, 24, 0.34)';
+      ctx.beginPath();
+      ctx.ellipse(0, 3 + smHop * 0.7, 22 * (1 - smHop * 0.01), 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.rotate(smSway);
+
+      const sb1 = ctx.createRadialGradient(-5, -18, 2, 0, -14, 22);
+      sb1.addColorStop(0, '#ffffff'); sb1.addColorStop(1, '#cfe0f5');
+      ctx.fillStyle = sb1;
+      ctx.beginPath(); ctx.arc(0, -14, 18, 0, Math.PI * 2); ctx.fill();
+
+      // Waving twig arms
+      const armWave = Math.sin(time * 3 + this.snowmanJump * 8) * 4;
+      ctx.strokeStyle = '#6b4228'; ctx.lineWidth = 2.1; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-16, -18); ctx.lineTo(-28, -28 - armWave);
+      ctx.moveTo(16, -18); ctx.lineTo(28, -26 + armWave);
+      ctx.stroke();
+
+      const sb2 = ctx.createRadialGradient(-4, -40, 2, 0, -37, 15);
+      sb2.addColorStop(0, '#ffffff'); sb2.addColorStop(1, '#d6e5f7');
+      ctx.fillStyle = sb2;
+      ctx.beginPath(); ctx.arc(0, -37, 13.5, 0, Math.PI * 2); ctx.fill();
+
+      // Strawberry-red cozy scarf
+      ctx.fillStyle = '#e04f62';
+      ctx.beginPath(); ctx.roundRect(-12, -28, 24, 6, 3); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(4, -24, 6, 13, 3); ctx.fill();
+
+      // Blinking cute eyes
+      if (smBlink) {
+        ctx.strokeStyle = '#1b2230'; ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-6.5, -39); ctx.lineTo(-2.5, -39);
+        ctx.moveTo(2.5, -39); ctx.lineTo(6.5, -39);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#1b2230';
+        ctx.beginPath();
+        ctx.arc(-4.6, -39, 1.9, 0, Math.PI * 2);
+        ctx.arc(4.6, -39, 1.9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(-5.1, -39.6, 0.7, 0, Math.PI * 2);
+        ctx.arc(4.1, -39.6, 0.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Rosy blush & sweet smile
+      ctx.fillStyle = 'rgba(255, 145, 175, 0.6)';
+      ctx.beginPath();
+      ctx.ellipse(-8, -36, 3, 1.8, 0, 0, Math.PI * 2);
+      ctx.ellipse(8, -36, 3, 1.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(0, -34.5, 4.2, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke();
+
+      // Carrot nose
+      ctx.fillStyle = '#f5923e';
+      ctx.beginPath(); ctx.moveTo(0, -37); ctx.lineTo(8, -35.5); ctx.lineTo(0, -34); ctx.closePath(); ctx.fill();
+
+      // Santa beanie hat
+      ctx.fillStyle = '#e04f62';
+      ctx.beginPath(); ctx.moveTo(-11, -46); ctx.quadraticCurveTo(0, -64, 12, -49); ctx.lineTo(11, -46); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.roundRect(-12, -48, 24, 4.5, 2.5); ctx.fill();
+      ctx.beginPath(); ctx.arc(10, -56, 4, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = '#2d3748';
+      ctx.beginPath(); ctx.arc(0, -16, 1.6, 0, Math.PI * 2); ctx.arc(0, -9, 1.6, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // 2. ANIMATED BABY REINDEER (wiggles ears, blinks, glowing Rudolph nose, hops on tap!)
+      const rdScale = isMobile ? 0.64 : 0.92;
+      const rdX = w * (isMobile ? 0.8 : 0.73);
+      const rdY = h * 0.878;
+      const rdHop = Math.sin(this.reindeerJump * Math.PI) * 26;
+      const earWiggle = Math.sin(time * 4.5) * 0.14;
+      const rdBlink = ((time + 1.8) % 3.8) > 3.64;
+      this.reindeerPos = { x: rdX, y: rdY - 26 * rdScale, r: 34 * rdScale };
+
+      ctx.save();
+      ctx.translate(rdX, rdY - rdHop);
+      ctx.scale(rdScale, rdScale);
+
+      ctx.fillStyle = 'rgba(6, 12, 24, 0.34)';
+      ctx.beginPath(); ctx.ellipse(0, 3 + rdHop * 0.7, 19 * (1 - rdHop * 0.01), 5.5, 0, 0, Math.PI * 2); ctx.fill();
+
+      const bGrad = ctx.createRadialGradient(-3, -15, 2, 0, -13, 18);
+      bGrad.addColorStop(0, '#e8b68a'); bGrad.addColorStop(1, '#ae744b');
+      ctx.fillStyle = bGrad;
+      ctx.beginPath(); ctx.ellipse(0, -13, 14, 15, 0, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = '#fcf0df';
+      ctx.beginPath(); ctx.ellipse(0, -11, 8.5, 10, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Antlers
+      ctx.strokeStyle = '#734729'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-6, -42); ctx.lineTo(-10, -53); ctx.moveTo(-8, -48); ctx.lineTo(-4, -52);
+      ctx.moveTo(6, -42); ctx.lineTo(10, -53); ctx.moveTo(8, -48); ctx.lineTo(4, -52);
+      ctx.stroke();
+
+      // Wiggling cute ears
+      ctx.fillStyle = '#c99063';
+      ctx.beginPath(); ctx.ellipse(-12.5, -37, 5.2, 3.6, -0.4 + earWiggle, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(12.5, -37, 5.2, 3.6, 0.4 - earWiggle, 0, Math.PI * 2); ctx.fill();
+
+      const hGrad = ctx.createRadialGradient(-4, -36, 2, 0, -33, 15);
+      hGrad.addColorStop(0, '#f0c59f'); hGrad.addColorStop(1, '#b87f52');
+      ctx.fillStyle = hGrad;
+      ctx.beginPath(); ctx.arc(0, -33, 13.8, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = '#fdf3e5';
+      ctx.beginPath(); ctx.ellipse(0, -29, 7.2, 5.2, 0, 0, Math.PI * 2); ctx.fill();
+
+      if (rdBlink) {
+        ctx.strokeStyle = '#1b1a22'; ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-7, -35); ctx.lineTo(-3, -35);
+        ctx.moveTo(3, -35); ctx.lineTo(7, -35);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#1b1a22';
+        ctx.beginPath(); ctx.arc(-5, -35, 2.3, 0, Math.PI * 2); ctx.arc(5, -35, 2.3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(-5.6, -35.8, 0.9, 0, Math.PI * 2); ctx.arc(4.4, -35.8, 0.9, 0, Math.PI * 2); ctx.fill();
+      }
+
+      ctx.fillStyle = 'rgba(255, 145, 175, 0.62)';
+      ctx.beginPath();
+      ctx.ellipse(-8.5, -31.5, 3.2, 1.9, 0, 0, Math.PI * 2);
+      ctx.ellipse(8.5, -31.5, 3.2, 1.9, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Glowing Rudolph red nose pulsing gently with music!
+      ctx.save();
+      ctx.fillStyle = '#ff5263';
+      ctx.shadowColor = '#ff5263';
+      ctx.shadowBlur = 8 + beat * 12;
+      ctx.beginPath(); ctx.arc(0, -30.5, 2.7 + beat * 0.6, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      ctx.fillStyle = '#62c4a6';
+      ctx.beginPath(); ctx.roundRect(-11, -24, 22, 5.5, 3); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(-9, -20, 5.5, 11, 2.5); ctx.fill();
+      ctx.restore();
+
+      // 3. CUTE SLIDING PENGUIN EASTER EGG (glides across lower snow every ~20s!)
+      if (!this.reducedMotion) {
+        if (!this.penguin.active) {
+          this.penguin.nextTimer -= dt;
+          if (this.penguin.nextTimer <= 0) {
+            this.penguin.active = true;
+            this.penguin.progress = 0;
+            this.penguin.nextTimer = 18 + Math.random() * 10;
+          }
+        } else {
+          this.penguin.progress += dt / 8.5;
+          if (this.penguin.progress >= 1.1) {
+            this.penguin.active = false;
+          } else {
+            const px = -40 + this.penguin.progress * (w + 80);
+            const py = h * 0.905 + Math.sin(this.penguin.progress * Math.PI * 6) * 3;
+            ctx.save();
+            ctx.translate(px, py);
+            ctx.scale(isMobile ? 0.65 : 0.85, isMobile ? 0.65 : 0.85);
+            // Belly-sliding penguin body
+            ctx.fillStyle = '#243045';
+            ctx.beginPath(); ctx.ellipse(0, 0, 16, 9, -0.06, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.ellipse(1, 3, 12, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+            // Head
+            ctx.fillStyle = '#243045';
+            ctx.beginPath(); ctx.arc(12, -5, 8.5, 0, Math.PI * 2); ctx.fill();
+            // Cute eye & orange beak
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.arc(14.5, -6.5, 2.1, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#111';
+            ctx.beginPath(); ctx.arc(15, -6.5, 1.1, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#f59e0b';
+            ctx.beginPath(); ctx.moveTo(19, -5); ctx.lineTo(25, -3.5); ctx.lineTo(19, -2); ctx.closePath(); ctx.fill();
+            // Tiny red beanie on penguin!
+            ctx.fillStyle = '#e04f62';
+            ctx.beginPath(); ctx.arc(11, -12, 6, Math.PI, 0); ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.arc(8, -17, 2.5, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          }
+        }
+      }
+
+      // 4. CUTE SPEECH BUBBLE ABOVE CLICKED CHARACTER
+      if (this.speechBubble) {
+        const anchor = this.speechBubble.target === 'snowman' ? this.snowmanPos : this.reindeerPos;
+        const bx = Math.max(115, Math.min(w - 115, anchor.x));
+        const by = anchor.y - 46;
+        const a = Math.min(1, this.speechBubble.timer * 2);
+
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.font = '600 13px "Quicksand", "Be Vietnam Pro", sans-serif';
+        const tw = ctx.measureText(this.speechBubble.text).width + 26;
+        const bh = 32;
+
+        ctx.fillStyle = 'rgba(255, 248, 240, 0.96)';
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.roundRect(bx - tw / 2, by - bh / 2, tw, bh, 16);
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#5c3440';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(this.speechBubble.text, bx, by);
+        ctx.restore();
+      }
+    }
+
+    hitTestCharacters(clientX, clientY) {
+      const s = this.snowmanPos;
+      if (s.r && (clientX - s.x) ** 2 + (clientY - s.y) ** 2 <= s.r * s.r) {
+        this.snowmanJump = 1;
+        this.playSoftSparkle();
+        this.spawnBurst(s.x, s.y - 14, 24);
+        const lines = ['Merry Christmas boo cute nha~', 'Nhớ mặc áo ấm đó cậu ơi~', 'Tuyết rơi xinh quá nè boo cute!'];
+        this.speechBubble = { target: 'snowman', text: lines[Math.floor(Math.random() * lines.length)], timer: 3.4 };
+        return true;
+      }
+      const r = this.reindeerPos;
+      if (r.r && (clientX - r.x) ** 2 + (clientY - r.y) ** 2 <= r.r * r.r) {
+        this.reindeerJump = 1;
+        this.playChristmasChime();
+        this.spawnBurst(r.x, r.y - 14, 24);
+        const lines = ['Quà của boo cute đây nè~', 'Hôm nay cậu dễ thương lắm luôn!', 'Giáng Sinh ấm áp nhé boo cute~'];
+        this.speechBubble = { target: 'reindeer', text: lines[Math.floor(Math.random() * lines.length)], timer: 3.4 };
+        return true;
+      }
+      return false;
     }
 
     // =========================================================================

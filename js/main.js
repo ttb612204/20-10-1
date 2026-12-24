@@ -26,7 +26,7 @@
   setText('intro-star-hint', P.intro.hint);
   setText('hud-occasion', P.occasion);
   setText('hud-sub', `for ${P.nickname} • ${P.date}`);
-  setText('pedestal-engraving', P.nickname);
+  setText('pedestal-engraving', `♥ ${P.nickname} ♥`);
   setText('letter-kicker', P.letter.kicker);
   setText('letter-heading', P.letter.heading);
   setText('frost-guide', P.letter.scratchPrompt);
@@ -332,14 +332,15 @@
 
   function seedGlobeFlakes(energy = 1.4) {
     globeFlakes = [];
-    for (let i = 0; i < 72; i++) {
+    for (let i = 0; i < 78; i++) {
       globeFlakes.push({
         x: Math.random() * 380,
         y: Math.random() * 380,
         vx: (Math.random() - 0.5) * 4.5 * energy,
         vy: (Math.random() - 0.7) * 4 * energy,
         r: 1.5 + Math.random() * 2.5,
-        alpha: 0.45 + Math.random() * 0.5
+        kind: i % 8 === 0 ? 'heart' : (i % 7 === 0 ? 'star' : 'snow'),
+        alpha: 0.5 + Math.random() * 0.48
       });
     }
   }
@@ -360,10 +361,32 @@
       if (f.x < 0) f.x = 380;
       if (f.x > 380) f.x = 0;
 
-      gCtx.fillStyle = `rgba(244, 248, 255, ${f.alpha})`;
-      gCtx.beginPath();
-      gCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-      gCtx.fill();
+      gCtx.save();
+      gCtx.translate(f.x, f.y);
+      gCtx.globalAlpha = f.alpha;
+      if (f.kind === 'heart') {
+        const s = f.r * 1.5;
+        gCtx.fillStyle = '#ffc2d4';
+        gCtx.beginPath();
+        gCtx.moveTo(0, s * 0.4);
+        gCtx.bezierCurveTo(-s, -s * 0.3, -s * 0.5, -s, 0, -s * 0.3);
+        gCtx.bezierCurveTo(s * 0.5, -s, s, -s * 0.3, 0, s * 0.4);
+        gCtx.fill();
+      } else if (f.kind === 'star') {
+        const s = f.r * 1.6;
+        gCtx.fillStyle = '#ffe6a8';
+        gCtx.beginPath();
+        gCtx.moveTo(0, -s); gCtx.lineTo(s * 0.3, -s * 0.3); gCtx.lineTo(s, 0);
+        gCtx.lineTo(s * 0.3, s * 0.3); gCtx.lineTo(0, s); gCtx.lineTo(-s * 0.3, s * 0.3);
+        gCtx.lineTo(-s, 0); gCtx.lineTo(-s * 0.3, -s * 0.3); gCtx.closePath();
+        gCtx.fill();
+      } else {
+        gCtx.fillStyle = '#f4f8ff';
+        gCtx.beginPath();
+        gCtx.arc(0, 0, f.r, 0, Math.PI * 2);
+        gCtx.fill();
+      }
+      gCtx.restore();
     }
     globeRaf = requestAnimationFrame(tickGlobeSnow);
   }
@@ -518,6 +541,7 @@
     if (btnFrostReveal) btnFrostReveal.hidden = true;
     if (btnFrostReset) btnFrostReset.hidden = false;
     env.playChristmasChime();
+    env.spawnBurst(window.innerWidth / 2, window.innerHeight * 0.55, 36);
   }
 
   function scratchLineTo(clientX, clientY) {

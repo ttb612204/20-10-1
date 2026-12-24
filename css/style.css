@@ -891,11 +891,23 @@ body.state-ready .quick-rail {
   z-index: 2;
 }
 
+.pedestal-bow {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 28px;
+  height: 12px;
+  border-radius: 999px;
+  background: radial-gradient(circle, #ffe4b5 0%, #e04f62 35%, #b83245 100%);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+}
+
 .pedestal-engraving {
-  font-family: var(--font-display);
-  font-style: italic;
-  font-size: 0.92rem;
-  color: var(--accent-soft);
+  font-family: var(--font-cute);
+  font-weight: 700;
+  font-size: 0.94rem;
+  color: #ffe7bf;
   letter-spacing: 0.8px;
 }
 
@@ -1048,18 +1060,25 @@ body.state-ready .quick-rail {
 }
 
 /* Luxury Ivory Letter Sheet */
+.btn-champagne:active,
+.mode-btn:active,
+.rail-btn:active,
+.gift-pill-btn:active {
+  transform: scale(0.93) !important;
+}
+
 .letter-sheet {
   position: relative;
   max-width: 580px;
   width: 100%;
   max-height: 88dvh;
   overflow-y: auto;
-  background: var(--ivory);
-  color: #362820;
-  border-radius: 16px;
+  background: linear-gradient(180deg, #fff9f2 0%, #fdf1ec 100%);
+  color: #3d2a24;
+  border-radius: 20px;
   padding: 32px 30px 26px;
-  border: 1.5px solid #d7be92;
-  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.65);
+  border: 1.5px solid #e6c6b8;
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.62);
   animation: letterUnfold 0.5s var(--ease-expo) both;
 }
 

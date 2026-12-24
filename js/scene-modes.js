@@ -380,10 +380,21 @@
       ctx.arc(x + 2, y + 4, r * 1.02, 0, Math.PI * 2);
       ctx.fill();
 
-      // Metal gold cap
+      // Metal gold cap + cute mini pastel ribbon bow on top of each photo ornament!
       ctx.fillStyle = pal.accent;
       ctx.beginPath();
       ctx.roundRect(x - r * 0.24, y - r - r * 0.22, r * 0.48, r * 0.25, 2);
+      ctx.fill();
+
+      // Cute mini ribbon bow
+      ctx.fillStyle = '#f28ca6';
+      ctx.beginPath();
+      ctx.ellipse(x - r * 0.28, y - r - r * 0.2, r * 0.22, r * 0.13, -0.35, 0, Math.PI * 2);
+      ctx.ellipse(x + r * 0.28, y - r - r * 0.2, r * 0.22, r * 0.13, 0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffe4b5';
+      ctx.beginPath();
+      ctx.arc(x, y - r - r * 0.19, r * 0.1, 0, Math.PI * 2);
       ctx.fill();
 
       // Circular clipped real photo (NEVER tinted!)
@@ -548,12 +559,48 @@
         ctx.fillStyle = bGrad;
         ctx.fill();
 
-        // Delicate frosted snow-gold rim lighting
+        // Fluffy soft cream-snow icing dusted along each pine bough arch (cute & cozy!)
         ctx.shadowBlur = 0;
         ctx.shadowOffsetY = 0;
-        ctx.strokeStyle = foliageVis > 0.1 ? pal.foliageRim : 'rgba(225, 240, 255, 0.25)';
-        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(cx + hw * 0.96, y1 - 3);
+        ctx.quadraticCurveTo(cx + hw * 0.65, y1 + 9, cx + hw * 0.34, y1 + 5);
+        ctx.quadraticCurveTo(cx, y1 + 12, cx - hw * 0.34, y1 + 5);
+        ctx.quadraticCurveTo(cx - hw * 0.65, y1 + 9, cx - hw * 0.96, y1 - 3);
+        ctx.strokeStyle = 'rgba(244, 248, 255, 0.42)';
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
         ctx.stroke();
+
+        // Subtle champagne rim lighting
+        ctx.strokeStyle = foliageVis > 0.1 ? pal.foliageRim : 'rgba(225, 240, 255, 0.25)';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+
+        // Cute mini Candy Canes & Pastel Bows tucked on outer edges of lower tiers (never covers text!)
+        if (foliageVis > 0.25 && i >= 2) {
+          const side = i % 2 === 0 ? 1 : -1;
+          const decoX = cx + side * hw * 0.72;
+          const decoY = y1 - 10;
+          ctx.save();
+          ctx.translate(decoX, decoY);
+          ctx.rotate(side * 0.22);
+          // Mini Candy Cane (white with red stripes)
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(0, 7);
+          ctx.lineTo(0, -4);
+          ctx.arc(3.5, -4, 3.5, Math.PI, 0, false);
+          ctx.stroke();
+          ctx.strokeStyle = '#e85d75';
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([2.5, 3]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
         ctx.restore();
       }
 
@@ -1113,8 +1160,9 @@
         this.isDragging = false;
         if (this.dragMoved) return;
 
-        // Check Santa dropping parachute gift first!
+        // Check Santa dropping parachute gift OR cute Snowman/Baby Reindeer first!
         if (this.env.hitTestDroppingGift(e.clientX, e.clientY)) return;
+        if (this.env.hitTestCharacters(e.clientX, e.clientY)) return;
 
         const hit = this.hitTest(e.clientX, e.clientY);
         if (!hit) {
