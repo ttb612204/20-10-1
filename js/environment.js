@@ -202,23 +202,23 @@
       const rand = mulberry32(88421);
       const isMobile = w < 640;
 
-      // LAYER 1 — NIGHT SKY GRADIENT & HORIZON GLOW
-      const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.85);
-      skyGrad.addColorStop(0, pal.skyTop);
-      skyGrad.addColorStop(0.45, pal.skyMid);
-      skyGrad.addColorStop(0.76, pal.skyLow);
-      skyGrad.addColorStop(1, pal.horizon);
+      // LAYER 1 — DREAMY WINTER NIGHT SKY (WARMER, RICHER TWILIGHT BLUE — NOT GLOOMY BLACK)
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.86);
+      skyGrad.addColorStop(0, '#0a1428');
+      skyGrad.addColorStop(0.42, pal.skyLow);
+      skyGrad.addColorStop(0.75, pal.horizon);
+      skyGrad.addColorStop(1, '#264166');
       ctx.fillStyle = skyGrad;
       ctx.fillRect(0, 0, w, h);
 
-      // Faint Atmospheric Aurora / Stardust Glow
-      const a1 = ctx.createRadialGradient(w * 0.28, h * 0.24, 20, w * 0.28, h * 0.24, w * 0.52);
+      // Soft Pastel Aurora Glow (Warm Champagne + Dreamy Rose-Ice)
+      const a1 = ctx.createRadialGradient(w * 0.25, h * 0.24, 20, w * 0.25, h * 0.24, w * 0.52);
       a1.addColorStop(0, pal.aurora1);
       a1.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = a1;
       ctx.fillRect(0, 0, w, h);
 
-      const a2 = ctx.createRadialGradient(w * 0.72, h * 0.28, 20, w * 0.72, h * 0.28, w * 0.48);
+      const a2 = ctx.createRadialGradient(w * 0.75, h * 0.26, 20, w * 0.75, h * 0.26, w * 0.48);
       a2.addColorStop(0, pal.aurora2);
       a2.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = a2;
@@ -472,9 +472,106 @@
       ctx.moveTo(0, h * 0.87);
       ctx.bezierCurveTo(w * 0.22, h * 0.845, w * 0.36, h * 0.88, w * 0.5, h * 0.868);
       ctx.bezierCurveTo(w * 0.66, h * 0.855, w * 0.82, h * 0.885, w, h * 0.86);
-      ctx.strokeStyle = 'rgba(220, 236, 255, 0.24)';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(235, 244, 255, 0.38)';
+      ctx.lineWidth = 2.2;
       ctx.stroke();
+
+      // CUTE VECTOR SNOWMAN (with blush cheeks, carrot nose, cozy red scarf & beanie) on left snowbank!
+      const smScale = isMobile ? 0.65 : 0.92;
+      const smX = w * (isMobile ? 0.22 : 0.29);
+      const smY = h * 0.875;
+      ctx.save();
+      ctx.translate(smX, smY);
+      ctx.scale(smScale, smScale);
+
+      // Soft shadow under snowman
+      ctx.fillStyle = 'rgba(6, 12, 24, 0.38)';
+      ctx.beginPath();
+      ctx.ellipse(0, 3, 22, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Lower snowball
+      const sb1 = ctx.createRadialGradient(-5, -18, 2, 0, -14, 22);
+      sb1.addColorStop(0, '#ffffff');
+      sb1.addColorStop(1, '#c9dbf0');
+      ctx.fillStyle = sb1;
+      ctx.beginPath();
+      ctx.arc(0, -14, 18, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cute twig arms
+      ctx.strokeStyle = '#6b4228';
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-16, -18); ctx.lineTo(-28, -28);
+      ctx.moveTo(16, -18); ctx.lineTo(28, -26);
+      ctx.stroke();
+
+      // Upper snowball (head)
+      const sb2 = ctx.createRadialGradient(-4, -40, 2, 0, -37, 15);
+      sb2.addColorStop(0, '#ffffff');
+      sb2.addColorStop(1, '#d2e2f4');
+      ctx.fillStyle = sb2;
+      ctx.beginPath();
+      ctx.arc(0, -37, 13, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cozy red scarf
+      ctx.fillStyle = '#c83e4d';
+      ctx.beginPath();
+      ctx.roundRect(-12, -28, 24, 6, 3);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.roundRect(4, -24, 6, 13, 3);
+      ctx.fill();
+
+      // Cute eyes & rosy blush cheeks
+      ctx.fillStyle = '#1b2230';
+      ctx.beginPath();
+      ctx.arc(-4.5, -39, 1.7, 0, Math.PI * 2);
+      ctx.arc(4.5, -39, 1.7, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255, 145, 165, 0.55)';
+      ctx.beginPath();
+      ctx.arc(-7.5, -36, 2.6, 0, Math.PI * 2);
+      ctx.arc(7.5, -36, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Little carrot nose
+      ctx.fillStyle = '#f28c38';
+      ctx.beginPath();
+      ctx.moveTo(0, -37);
+      ctx.lineTo(8, -35.5);
+      ctx.lineTo(0, -34);
+      ctx.closePath();
+      ctx.fill();
+
+      // Cute Santa beanie hat with white pom-pom
+      ctx.fillStyle = '#c83e4d';
+      ctx.beginPath();
+      ctx.moveTo(-11, -46);
+      ctx.quadraticCurveTo(0, -64, 12, -49);
+      ctx.lineTo(11, -46);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.roundRect(-12, -48, 24, 4.5, 2.5);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(10, -56, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Little buttons
+      ctx.fillStyle = '#2d3748';
+      ctx.beginPath();
+      ctx.arc(0, -16, 1.6, 0, Math.PI * 2);
+      ctx.arc(0, -9, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
       ctx.restore();
     }
 
@@ -570,26 +667,15 @@
         }
       }
 
-      // 3. Thin Drifting Night Clouds (Layer 3)
+      // 3. Soft Dreamy Horizon Mist (NO flat grey ovals!)
       if (this.quality !== 'low') {
-        for (let i = 0; i < this.clouds.length; i++) {
-          const c = this.clouds[i];
-          if (!this.reducedMotion) {
-            c.xf += c.speed * dt;
-            if (c.xf > 1.25) c.xf = -0.25;
-          }
-          const cx = c.xf * w;
-          const cy = c.yf * h;
-          const cw = c.wf * w;
-          const ch = c.hf * h;
-          const cg = ctx.createRadialGradient(cx, cy, cw * 0.08, cx, cy, cw * 0.55);
-          cg.addColorStop(0, `rgba(186, 210, 238, ${c.alpha})`);
-          cg.addColorStop(1, 'rgba(186, 210, 238, 0)');
-          ctx.fillStyle = cg;
-          ctx.beginPath();
-          ctx.ellipse(cx, cy, cw * 0.55, ch, 0, 0, Math.PI * 2);
-          ctx.fill();
-        }
+        const mistY = h * 0.68;
+        const mistGrad = ctx.createLinearGradient(0, mistY - 60, 0, h * 0.88);
+        mistGrad.addColorStop(0, 'rgba(174, 220, 255, 0)');
+        mistGrad.addColorStop(0.5, 'rgba(195, 224, 255, 0.06)');
+        mistGrad.addColorStop(1, 'rgba(174, 220, 255, 0)');
+        ctx.fillStyle = mistGrad;
+        ctx.fillRect(0, mistY - 60, w, h * 0.28);
       }
 
       // 4. Gentle Chimney Smoke from Distant Cabin

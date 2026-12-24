@@ -511,7 +511,7 @@
       ctx.fill();
       ctx.restore();
 
-      // 2. Multi-Tier Layered Pine Foliage (Dark silhouette when unlit, lush emerald when lit!)
+      // 2. Multi-Tier Layered Pine Foliage (Always warm lush emerald with snow-dusted cute rim!)
       const tiers = 7;
       for (let i = tiers - 1; i >= 0; i--) {
         const tTop = i * 0.125;
@@ -523,7 +523,6 @@
         ctx.save();
         ctx.beginPath();
         ctx.moveTo(cx, y0);
-        // Organic curved pine bough with subtle scalloped needle notches
         ctx.bezierCurveTo(cx + hw * 0.42, y0 + (y1 - y0) * 0.48, cx + hw * 0.84, y1 - 12, cx + hw, y1 - 3);
         ctx.quadraticCurveTo(cx + hw * 0.65, y1 + 10, cx + hw * 0.34, y1 + 6);
         ctx.quadraticCurveTo(cx, y1 + 13, cx - hw * 0.34, y1 + 6);
@@ -531,28 +530,29 @@
         ctx.bezierCurveTo(cx - hw * 0.84, y1 - 12, cx - hw * 0.42, y0 + (y1 - y0) * 0.48, cx, y0);
         ctx.closePath();
 
-        // Underside shadow between tiers
-        ctx.shadowColor = 'rgba(2, 6, 14, 0.65)';
+        ctx.shadowColor = 'rgba(2, 8, 18, 0.55)';
         ctx.shadowBlur = 14;
-        ctx.shadowOffsetY = 6;
+        ctx.shadowOffsetY = 5;
 
         const bGrad = ctx.createLinearGradient(cx, y0, cx, y1 + 10);
         if (foliageVis < 0.05) {
-          bGrad.addColorStop(0, '#0a1622');
-          bGrad.addColorStop(1, '#050b14');
+          // Soft dreamy emerald silhouette even on intro (cute & inviting, never gloomy black!)
+          bGrad.addColorStop(0, '#164238');
+          bGrad.addColorStop(0.68, '#0e2d27');
+          bGrad.addColorStop(1, '#081d1a');
         } else {
           bGrad.addColorStop(0, pal.foliageMid);
           bGrad.addColorStop(0.68, pal.foliageDark);
-          bGrad.addColorStop(1, '#051210');
+          bGrad.addColorStop(1, '#061714');
         }
         ctx.fillStyle = bGrad;
         ctx.fill();
 
-        // Subtle snow dusting & champagne rim lighting on upper edges
+        // Delicate frosted snow-gold rim lighting
         ctx.shadowBlur = 0;
         ctx.shadowOffsetY = 0;
-        ctx.strokeStyle = foliageVis > 0.1 ? pal.foliageRim : 'rgba(174, 210, 245, 0.12)';
-        ctx.lineWidth = 1.1;
+        ctx.strokeStyle = foliageVis > 0.1 ? pal.foliageRim : 'rgba(225, 240, 255, 0.25)';
+        ctx.lineWidth = 1.25;
         ctx.stroke();
         ctx.restore();
       }
@@ -967,17 +967,18 @@
       const beat = this.env.getAudioBeatLevel();
 
       // Advance Intro 0.00 -> 3.00s timeline
+      // On intro waiting screen, keep subtle warm fairy lights & cute gifts visible (0.35) so scene is dreamy & cute!
       let foliageVis = 1, textVis = 1, ornVis = 1, giftVis = 1, illumination = 1;
       if (this.introState === 'waiting') {
-        foliageVis = 0; textVis = 0; ornVis = 0; giftVis = 0; illumination = 0;
+        foliageVis = 0.25; textVis = 0; ornVis = 0; giftVis = 0.85; illumination = 0.35;
       } else if (this.introState === 'igniting') {
         this.introElapsed += dt;
         const e = this.introElapsed;
-        foliageVis = easeOutCubic((e - 0.30) / 0.90);
-        textVis = easeOutCubic((e - 0.65) / 1.65);
-        ornVis = easeOutCubic((e - 0.85) / 1.45);
-        giftVis = easeOutCubic((e - 1.35) / 0.95);
-        illumination = easeOutCubic(e / 1.4);
+        foliageVis = 0.25 + 0.75 * easeOutCubic((e - 0.25) / 0.90);
+        textVis = easeOutCubic((e - 0.60) / 1.65);
+        ornVis = easeOutCubic((e - 0.80) / 1.45);
+        giftVis = 0.85 + 0.15 * easeOutCubic((e - 1.1) / 0.8);
+        illumination = 0.35 + 0.65 * easeOutCubic(e / 1.4);
         if (e >= 2.85) {
           this.introState = 'ready';
           if (this.cb.onIntroComplete) this.cb.onIntroComplete();
@@ -999,7 +1000,24 @@
       this.cameraZoom += (this.targetCameraZoom - this.cameraZoom) * Math.min(1, dt * 4.5);
       this.cameraShiftY += (this.targetCameraShiftY - this.cameraShiftY) * Math.min(1, dt * 4.5);
 
+      // CRITICAL FIX: Always sync canvas backing buffer & DPR transform to real viewport every frame!
+      // Eliminates the 80% black strip bug on 125%/150% Windows DPI & browser zoom!
+      const rect = this.canvas.getBoundingClientRect();
+      const cw = Math.max(1, Math.round(rect.width));
+      const ch = Math.max(1, Math.round(rect.height));
+      const targetDpr = this.env.quality === 'low' ? 1 : Math.min(window.devicePixelRatio || 1, this.env.quality === 'medium' ? 1.5 : 2);
+      if (this.width !== cw || this.height !== ch || this.dpr !== targetDpr) {
+        this.width = cw;
+        this.height = ch;
+        this.dpr = targetDpr;
+        this.canvas.width = Math.round(cw * targetDpr);
+        this.canvas.height = Math.round(ch * targetDpr);
+        this.env.resize(cw, ch);
+        this.computeAllModeTargets(cw, ch);
+      }
+
       const ctx = this.ctx;
+      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
       ctx.clearRect(0, 0, this.width, this.height);
 
       // 1. 8-Layer Enchanted Snow Forest Background + Stars + Santa + Far Snow
