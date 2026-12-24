@@ -639,11 +639,17 @@
   const wishInput = document.getElementById('wish-input');
   const skyWishesLayer = document.getElementById('sky-wishes-layer');
 
+  // Dọn key điều ước thử nghiệm cũ (v1) để không hiện lại trên điện thoại
+  try { localStorage.removeItem('noel_huong_giang_wishes_v1'); } catch {}
+
   function loadWishes() {
     try {
       const raw = localStorage.getItem(P.storageKey);
-      return raw ? JSON.parse(raw) : [];
-    } catch { return []; }
+      if (raw !== null) return JSON.parse(raw);
+      return Array.isArray(P.defaultWishes) ? P.defaultWishes.slice() : [];
+    } catch {
+      return Array.isArray(P.defaultWishes) ? P.defaultWishes.slice() : [];
+    }
   }
 
   function saveWishes(list) {
@@ -666,6 +672,12 @@
   }
 
   loadWishes().forEach((w) => renderWishStar(w, false));
+
+  document.getElementById('btn-clear-wishes')?.addEventListener('click', () => {
+    saveWishes([]);
+    if (skyWishesLayer) skyWishesLayer.innerHTML = '';
+    showToast('Đã dọn sạch các điều ước trên bầu trời!');
+  });
 
   function openWishModal() {
     if (!wishModal) return;

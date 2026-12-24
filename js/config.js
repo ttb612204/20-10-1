@@ -14,7 +14,13 @@
     date: '24/12',
     audioSrc: 'assets/audio/last-christmas-remix.m4a',
     audioTitle: 'Last Christmas Remix',
-    storageKey: 'noel_huong_giang_wishes_v1',
+    storageKey: 'noel_huong_giang_wishes_v2',
+
+    defaultWishes: [
+      { text: 'Noel thật ấm áp & bình an nha boo cute~', x: 6, y: 18 },
+      { text: 'Mọi dự định của boo cute đều suôn sẻ nhé!', x: 68, y: 20 },
+      { text: 'Luôn xinh xắn và cười thật tươi nha boo cute~', x: 8, y: 34 }
+    ],
 
     intro: {
       occasion: 'Merry Christmas',
