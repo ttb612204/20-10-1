@@ -492,10 +492,12 @@
       // 2 smaller side gifts
       drawBox(cx - 46 * s, bottomY + 21 * s, 26 * s, 20 * s, '#123C32', pal.softAccent, false);
       drawBox(cx + 46 * s, bottomY + 22 * s, 24 * s, 18 * s, '#253C5C', pal.accent, false);
-      // 1 main Burgundy gift box (clickable!)
-      drawBox(mainX, mainY, 38 * s, 28 * s, pal.giftMain, pal.giftRibbon, true);
+      // 1 main Burgundy gift box (clickable!) with gentle inviting float
+      const giftBounce = Math.sin(this.time * 3.1) * 1.8 * s;
+      drawBox(mainX, mainY + giftBounce, 40 * s, 29 * s, pal.giftMain, pal.giftRibbon, true);
 
-      this.projectedGiftBox = { x: mainX, y: mainY, r: 34 * s };
+      // Wide forgiving hit area covering ALL 3 gift boxes under the tree!
+      this.projectedGiftBox = { x: mainX, y: mainY, rx: 72 * s, ry: 36 * s };
     }
 
     // =========================================================================
@@ -1100,9 +1102,9 @@
       if (this.introState === 'waiting') return null;
 
       if (this.projectedGiftBox) {
-        const dx = x - this.projectedGiftBox.x;
-        const dy = y - this.projectedGiftBox.y;
-        if (dx * dx + dy * dy <= this.projectedGiftBox.r * this.projectedGiftBox.r) return { type: 'gift' };
+        const dx = Math.abs(x - this.projectedGiftBox.x);
+        const dy = Math.abs(y - this.projectedGiftBox.y);
+        if (dx <= this.projectedGiftBox.rx && dy <= this.projectedGiftBox.ry) return { type: 'gift' };
       }
 
       const sorted = [...this.projectedOrnaments].sort((a, b) => a.rz - b.rz);

@@ -1189,9 +1189,9 @@
         const g = this.droppingGifts[i];
         const dx = clientX - g.x;
         const dy = clientY - g.y;
-        if (dx * dx + dy * dy <= 34 * 34) {
+        if (dx * dx + dy * dy <= 46 * 46) {
           this.playChristmasChime();
-          this.spawnBurst(g.x, g.y, 38);
+          this.spawnBurst(g.x, g.y, 40);
           this.spawnWinterFirework(g.x, g.y - 30);
           const cb = g.onCatch;
           this.droppingGifts.splice(i, 1);

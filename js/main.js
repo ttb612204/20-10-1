@@ -80,12 +80,12 @@
       setTimeout(() => env.spawnWinterFirework(window.innerWidth * 0.72, window.innerHeight * 0.26), 280);
 
       // Continuous back-and-forth Santa & 4 Reindeer patrol!
-      env.setSantaCatchCallback(() => showToast(randomSantaWish(), 4500));
+      env.setSantaCatchCallback(() => openSurpriseGiftModal());
 
       // Gentle ambient side parachute gifts drifting down every 14s
       setInterval(() => {
         if (!anyModalOpen && !document.hidden) {
-          env.spawnAmbientSideGift(() => showToast(randomSantaWish(), 4500));
+          env.spawnAmbientSideGift(() => openSurpriseGiftModal());
         }
       }, 14000);
     },
@@ -242,8 +242,8 @@
 
   bindDrawerAct('act-open-wish', () => openWishModal());
   bindDrawerAct('act-call-santa', () => {
-    if (env.triggerSanta(() => showToast(randomSantaWish(), 4500))) {
-      showToast('Đàn tuần lộc đang bay ngang bầu trời — chú ý bắt hộp quà nhé!');
+    if (env.triggerSanta(() => openSurpriseGiftModal())) {
+      showToast('Đàn tuần lộc vừa thả thêm hộp quà — chạm vào hộp quà rơi để mở nhé!');
     }
   });
   bindDrawerAct('act-view-photos', () => openSnowglobe(0));
@@ -255,8 +255,8 @@
   // Wire up Floating Right Quick-Action Rail buttons
   document.getElementById('rail-wish')?.addEventListener('click', () => openWishModal());
   document.getElementById('rail-santa')?.addEventListener('click', () => {
-    if (env.triggerSanta(() => showToast(randomSantaWish(), 4500))) {
-      showToast('Đàn tuần lộc đang bay ngang bầu trời — chú ý bắt hộp quà nhé!');
+    if (env.triggerSanta(() => openSurpriseGiftModal())) {
+      showToast('Đàn tuần lộc vừa thả thêm hộp quà — chạm vào hộp quà rơi để mở nhé!');
     }
   });
   document.getElementById('rail-photos')?.addEventListener('click', () => openSnowglobe(0));
@@ -723,6 +723,44 @@
   });
 
   // =========================================================================
+  // 9B. MODAL 4: THIỆP QUÀ BẤT NGỜ KHI CHẠM HỘP QUÀ THẢ DÙ
+  // =========================================================================
+  const surpriseModal = document.getElementById('surprise-modal');
+  const surpriseText = document.getElementById('surprise-text');
+
+  function openSurpriseGiftModal() {
+    if (!surpriseModal) {
+      showToast(randomSantaWish(), 4500);
+      return;
+    }
+    anyModalOpen = true;
+    if (surpriseText) surpriseText.textContent = randomSantaWish();
+    surpriseModal.classList.add('is-open');
+    surpriseModal.setAttribute('aria-hidden', 'false');
+    env.playChristmasChime();
+  }
+
+  function closeSurpriseGiftModal() {
+    if (!surpriseModal) return;
+    surpriseModal.classList.remove('is-open');
+    surpriseModal.setAttribute('aria-hidden', 'true');
+    anyModalOpen = false;
+  }
+
+  document.getElementById('btn-close-surprise')?.addEventListener('click', closeSurpriseGiftModal);
+  document.getElementById('btn-accept-surprise')?.addEventListener('click', () => {
+    closeSurpriseGiftModal();
+    env.spawnBurst(window.innerWidth / 2, window.innerHeight * 0.45, 36);
+    env.playSoftSparkle();
+    showToast(`Đã nhận quà Noel siêu cute cho ${P.nickname} ♥`);
+  });
+  document.getElementById('btn-open-main-letter')?.addEventListener('click', () => {
+    closeSurpriseGiftModal();
+    openGiftAndLetter();
+  });
+  surpriseModal?.addEventListener('click', (e) => { if (e.target === surpriseModal) closeSurpriseGiftModal(); });
+
+  // =========================================================================
   // 10. GLOBAL KEYBOARD SHORTCUTS
   // =========================================================================
   window.addEventListener('keydown', (e) => {
@@ -731,6 +769,7 @@
       closeSnowglobe();
       closeLetterModal();
       closeWishModal();
+      closeSurpriseGiftModal();
       closeDrawer();
       return;
     }
