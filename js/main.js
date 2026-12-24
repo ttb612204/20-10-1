@@ -75,12 +75,26 @@
     onIntroComplete: () => {
       document.body.classList.remove('state-intro');
       document.body.classList.add('state-ready');
-      // Schedule gentle Santa flyby after 16s if no modal is open
+      // Soft celebratory winter firework when tree finishes lighting up!
+      env.spawnWinterFirework(window.innerWidth * 0.28, window.innerHeight * 0.24);
+      setTimeout(() => env.spawnWinterFirework(window.innerWidth * 0.72, window.innerHeight * 0.26), 280);
+
+      // First Santa & 4 Reindeer flyby after 5s, then repeating gracefully every 24s when idle
       setTimeout(() => {
-        if (!anyModalOpen) {
+        if (!anyModalOpen) env.triggerSanta(() => showToast(randomSantaWish(), 4500));
+      }, 5000);
+      setInterval(() => {
+        if (!anyModalOpen && !document.hidden) {
           env.triggerSanta(() => showToast(randomSantaWish(), 4500));
         }
-      }, 16000);
+      }, 24000);
+
+      // Gentle ambient side parachute gifts drifting down every 14s
+      setInterval(() => {
+        if (!anyModalOpen && !document.hidden) {
+          env.spawnAmbientSideGift(() => showToast(randomSantaWish(), 4500));
+        }
+      }, 14000);
     },
     onStarClick: () => {
       showToast(`Ngôi sao vừa thắp sáng đêm Giáng Sinh cho ${P.nickname}`);

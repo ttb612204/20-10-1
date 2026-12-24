@@ -42,8 +42,9 @@
       // Dynamic animated elements
       this.stars = [];
       this.clouds = [];
+      this.fireflies = [];
       this.shootingStar = null;
-      this.nextShootTime = 7 + Math.random() * 7;
+      this.nextShootTime = 4.5 + Math.random() * 4;
       this.smokePuffs = [];
       this.cabinPos = { x: 0, y: 0, scale: 1 };
 
@@ -51,15 +52,16 @@
       this.snowFar = [];
       this.snowMid = [];
       this.snowNear = [];
-      this.windTarget = 0.22;
-      this.windCurrent = 0.22;
+      this.windTarget = 0.25;
+      this.windCurrent = 0.25;
 
-      // Golden bursts
+      // Golden bursts & Winter Fireworks
       this.bursts = [];
+      this.fireworks = [];
 
-      // Artistic Vector Santa Sleigh & Dropping Parachute Gift
-      this.santa = { active: false, progress: 0, wake: [] };
-      this.droppingGift = null; // { x, y, vx, vy, state: 'falling'|'landed', timer, alpha, onCatch }
+      // Artistic Vector Santa Sleigh & Multiple Dropping Parachute Gifts
+      this.santa = { active: false, progress: 0, wake: [], droppedCount: 0, onCatch: null };
+      this.droppingGifts = []; // Multiple simultaneous falling/landed gifts!
 
       // Web Audio API
       this.audioCtx = null;
@@ -133,19 +135,19 @@
       const w = this.width;
       const h = this.height;
 
-      const farCount = Math.round(52 * mult);
-      const midCount = Math.round(44 * mult);
-      const nearCount = Math.round(10 * mult);
+      const farCount = Math.round(74 * mult);
+      const midCount = Math.round(62 * mult);
+      const nearCount = Math.round(14 * mult);
 
       this.snowFar = [];
       for (let i = 0; i < farCount; i++) {
         this.snowFar.push({
           x: Math.random() * w,
           y: Math.random() * h,
-          r: 0.8 + Math.random() * 0.9,
-          vy: 14 + Math.random() * 14,
+          r: 0.9 + Math.random() * 1.1,
+          vy: 16 + Math.random() * 16,
           phase: Math.random() * Math.PI * 2,
-          alpha: 0.22 + Math.random() * 0.22
+          alpha: 0.26 + Math.random() * 0.24
         });
       }
 
@@ -154,13 +156,13 @@
         this.snowMid.push({
           x: Math.random() * w,
           y: Math.random() * h,
-          r: 1.8 + Math.random() * 1.8,
-          vy: 30 + Math.random() * 26,
+          r: 2.0 + Math.random() * 2.2,
+          vy: 32 + Math.random() * 28,
           phase: Math.random() * Math.PI * 2,
           rot: Math.random() * Math.PI * 2,
-          vRot: (Math.random() - 0.5) * 1.2,
-          isCrystal: i % 4 === 0, // 25% are true 6-point crystalline snowflakes
-          alpha: 0.48 + Math.random() * 0.32
+          vRot: (Math.random() - 0.5) * 1.35,
+          isCrystal: i % 3 === 0, // 33% are detailed 6-point crystalline snowflakes
+          alpha: 0.52 + Math.random() * 0.34
         });
       }
 
@@ -170,10 +172,25 @@
         this.snowNear.push({
           x: onLeft ? Math.random() * w * 0.24 : w * (0.76 + Math.random() * 0.24),
           y: Math.random() * h,
-          r: 4.5 + Math.random() * 4.2,
-          vy: 56 + Math.random() * 34,
+          r: 4.8 + Math.random() * 4.5,
+          vy: 58 + Math.random() * 34,
           phase: Math.random() * Math.PI * 2,
-          alpha: 0.16 + Math.random() * 0.16
+          alpha: 0.18 + Math.random() * 0.18
+        });
+      }
+
+      // Golden Winter Fireflies drifting warmly around the pine forest & snow ground
+      const ffCount = Math.round(26 * mult);
+      this.fireflies = [];
+      for (let i = 0; i < ffCount; i++) {
+        this.fireflies.push({
+          x: Math.random() * w,
+          y: h * (0.28 + Math.random() * 0.62),
+          vx: (Math.random() - 0.5) * 14,
+          vy: (Math.random() - 0.5) * 10,
+          r: 1.4 + Math.random() * 2.1,
+          phase: Math.random() * Math.PI * 2,
+          speed: 1.6 + Math.random() * 2.2
         });
       }
     }
@@ -513,19 +530,19 @@
         }
       }
 
-      // 2. Rare Graceful Shooting Star (Never frequent)
+      // 2. Graceful Shooting Star with Golden-White Tail
       if (!this.reducedMotion && this.quality !== 'low') {
         this.nextShootTime -= dt;
         if (this.nextShootTime <= 0 && !this.shootingStar) {
           this.shootingStar = {
-            x: w * (0.15 + Math.random() * 0.55),
-            y: h * (0.06 + Math.random() * 0.2),
-            vx: 380 + Math.random() * 140,
-            vy: 140 + Math.random() * 80,
+            x: w * (0.12 + Math.random() * 0.58),
+            y: h * (0.05 + Math.random() * 0.22),
+            vx: 410 + Math.random() * 150,
+            vy: 145 + Math.random() * 85,
             life: 0,
-            maxLife: 0.85
+            maxLife: 0.9
           };
-          this.nextShootTime = 11 + Math.random() * 11;
+          this.nextShootTime = 6.5 + Math.random() * 6.5;
         }
         if (this.shootingStar) {
           const st = this.shootingStar;
@@ -637,27 +654,79 @@
     }
 
     // =========================================================================
-    // FOREGROUND LAYER (MID/NEAR 6-POINT SNOW + PINE CORNERS + PARACHUTE GIFT)
+    // FOREGROUND LAYER (MID/NEAR 6-POINT SNOW + FIREFLIES + FIREWORKS + GIFTS)
     // =========================================================================
     drawSixPointSnowflake(ctx, x, y, r, rot, alpha) {
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(rot);
       ctx.strokeStyle = `rgba(244, 248, 255, ${alpha.toFixed(2)})`;
-      ctx.lineWidth = Math.max(0.7, r * 0.22);
+      ctx.lineWidth = Math.max(0.75, r * 0.2);
       ctx.lineCap = 'round';
       for (let k = 0; k < 3; k++) {
         ctx.rotate(Math.PI / 3);
         ctx.beginPath();
         ctx.moveTo(-r, 0);
         ctx.lineTo(r, 0);
+        // Delicate crystalline dendrite branches on larger flakes
+        if (r > 3.2) {
+          const b = r * 0.52;
+          const t = r * 0.32;
+          ctx.moveTo(b, 0); ctx.lineTo(b + t * 0.7, -t * 0.7);
+          ctx.moveTo(b, 0); ctx.lineTo(b + t * 0.7, t * 0.7);
+          ctx.moveTo(-b, 0); ctx.lineTo(-b - t * 0.7, -t * 0.7);
+          ctx.moveTo(-b, 0); ctx.lineTo(-b - t * 0.7, t * 0.7);
+        }
         ctx.stroke();
       }
       ctx.restore();
     }
 
+    spawnWinterFirework(x, y) {
+      const cols = ['#F3D69B', '#F7F0E2', '#E8B4AD', '#AEDCFF', '#86E8DA'];
+      const baseCol = cols[Math.floor(Math.random() * cols.length)];
+      const count = this.quality === 'low' ? 18 : 34;
+      for (let i = 0; i < count; i++) {
+        const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.14;
+        const sp = 75 + Math.random() * 145;
+        this.fireworks.push({
+          x, y, px: x, py: y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp,
+          r: 1.4 + Math.random() * 1.4,
+          alpha: 1,
+          decay: 0.85 + Math.random() * 0.55,
+          color: Math.random() > 0.35 ? baseCol : '#FFFDF5'
+        });
+      }
+    }
+
     renderForeground(ctx, w, h, dt, time, pal) {
       const speedMult = this.reducedMotion ? 0.25 : 1;
+
+      // Golden Christmas Fireflies drifting softly in the enchanted forest
+      if (!this.reducedMotion && this.fireflies.length) {
+        for (let i = 0; i < this.fireflies.length; i++) {
+          const ff = this.fireflies[i];
+          ff.x += (ff.vx + Math.sin(time * 0.9 + ff.phase) * 10) * dt;
+          ff.y += (ff.vy + Math.cos(time * 0.7 + ff.phase) * 8) * dt;
+          if (ff.x < -10) ff.x = w + 10;
+          if (ff.x > w + 10) ff.x = -10;
+          if (ff.y < h * 0.22) ff.y = h * 0.88;
+          if (ff.y > h * 0.92) ff.y = h * 0.28;
+
+          const glowA = 0.18 + 0.62 * (0.5 + 0.5 * Math.sin(time * ff.speed + ff.phase));
+          const rad = ff.r * 3.4;
+          const g = ctx.createRadialGradient(ff.x, ff.y, 0.2, ff.x, ff.y, rad);
+          g.addColorStop(0, `rgba(255, 244, 208, ${glowA.toFixed(2)})`);
+          g.addColorStop(0.45, `rgba(229, 192, 120, ${(glowA * 0.45).toFixed(2)})`);
+          g.addColorStop(1, 'rgba(229, 192, 120, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(ff.x, ff.y, rad, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
 
       // Midground Snowflakes (softly dimmed right over center reading corridor)
       for (let i = 0; i < this.snowMid.length; i++) {
@@ -669,12 +738,12 @@
         if (f.x > w + 10) f.x = -10;
         if (f.x < -10) f.x = w + 10;
 
-        const centerDist = Math.abs(f.x - w / 2) / (w * 0.26);
-        const mask = centerDist < 1 ? 0.45 + 0.55 * centerDist : 1;
+        const centerDist = Math.abs(f.x - w / 2) / (w * 0.25);
+        const mask = centerDist < 1 ? 0.42 + 0.58 * centerDist : 1;
         const a = f.alpha * mask;
 
         if (f.isCrystal && this.quality !== 'low') {
-          this.drawSixPointSnowflake(ctx, f.x, f.y, f.r * 1.35, f.rot, a);
+          this.drawSixPointSnowflake(ctx, f.x, f.y, f.r * 1.45, f.rot, a);
         } else {
           ctx.fillStyle = `rgba(244, 248, 255, ${a.toFixed(2)})`;
           ctx.beginPath();
@@ -703,6 +772,26 @@
         }
       }
 
+      // Winter Starlight Fireworks with trails
+      this.fireworks = this.fireworks.filter((s) => {
+        s.px = s.x; s.py = s.y;
+        s.vx *= 0.955; s.vy = s.vy * 0.955 + 48 * dt;
+        s.x += s.vx * dt; s.y += s.vy * dt;
+        s.alpha -= s.decay * dt;
+        if (s.alpha <= 0) return false;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, s.alpha);
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = s.r;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(s.px, s.py);
+        ctx.lineTo(s.x, s.y);
+        ctx.stroke();
+        ctx.restore();
+        return true;
+      });
+
       // Subtle Golden Sparkle Bursts
       this.bursts = this.bursts.filter((b) => {
         b.vx *= 0.96;
@@ -721,109 +810,139 @@
         return true;
       });
 
-      // Dropping Parachute Gift from Santa (if active)
-      this.updateAndDrawDroppingGift(ctx, w, h, dt, time, pal);
+      // Multiple Dropping Parachute Gifts
+      this.updateAndDrawDroppingGifts(ctx, w, h, dt, time, pal);
     }
 
     // =========================================================================
-    // ARTISTIC VECTOR SANTA SLEIGH & GALLOPING REINDEER (NO EMOJIS!)
+    // ARTISTIC VECTOR SANTA SLEIGH (4 REINDEER + RUDOLPH) & MULTIPLE GIFTS
     // =========================================================================
     triggerSanta(onCatch) {
       if (this.santa.active) return false;
-      this.santa = { active: true, progress: 0, wake: [], dropped: false, onCatch };
+      this.santa = { active: true, progress: 0, wake: [], droppedCount: 0, onCatch };
       this.playChristmasChime();
       return true;
     }
 
-    drawReindeer(ctx, x, y, scale, phase) {
+    spawnParachuteGift(x, y, onCatch) {
+      if (this.droppingGifts.length >= 4) return;
+      const boxColors = ['#842D3C', '#123C32', '#264469', '#9A4352'];
+      this.droppingGifts.push({
+        x,
+        y,
+        vy: 42 + Math.random() * 18,
+        swayPhase: Math.random() * Math.PI * 2,
+        boxColor: boxColors[Math.floor(Math.random() * boxColors.length)],
+        state: 'falling',
+        landTimer: 7.5,
+        alpha: 1,
+        onCatch
+      });
+    }
+
+    spawnAmbientSideGift(onCatch) {
+      const onLeft = Math.random() > 0.5;
+      const x = onLeft
+        ? this.width * (0.1 + Math.random() * 0.16)
+        : this.width * (0.74 + Math.random() * 0.16);
+      this.spawnParachuteGift(x, -26, onCatch);
+    }
+
+    drawReindeer(ctx, x, y, scale, phase, isRudolph = false) {
       ctx.save();
       ctx.translate(x, y);
       ctx.scale(scale, scale);
-      const legA = Math.sin(phase) * 5;
-      const legB = Math.cos(phase) * 5;
+      const legA = Math.sin(phase) * 5.5;
+      const legB = Math.cos(phase) * 5.5;
 
       // Body
       ctx.beginPath();
-      ctx.ellipse(0, 0, 10, 4.5, -0.08, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, 10.5, 4.6, -0.08, 0, Math.PI * 2);
       ctx.fill();
 
       // Neck & Head
       ctx.beginPath();
       ctx.moveTo(7, -2);
-      ctx.lineTo(13, -10);
-      ctx.lineTo(19, -9);
+      ctx.lineTo(13, -10.5);
+      ctx.lineTo(19.5, -9.2);
       ctx.lineTo(15, -5);
       ctx.lineTo(10, 1);
       ctx.closePath();
       ctx.fill();
 
       // Antlers
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = 1.25;
       ctx.beginPath();
-      ctx.moveTo(13, -10);
-      ctx.lineTo(11, -17);
-      ctx.moveTo(12, -13);
-      ctx.lineTo(15, -16);
+      ctx.moveTo(13, -10.5);
+      ctx.lineTo(11, -18);
+      ctx.moveTo(12, -14);
+      ctx.lineTo(15.5, -17);
       ctx.stroke();
 
       // Animated Galloping Legs
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.65;
       ctx.beginPath();
       ctx.moveTo(6, 2);
-      ctx.lineTo(10 + legA, 11);
+      ctx.lineTo(10.5 + legA, 11.5);
       ctx.moveTo(4, 2);
-      ctx.lineTo(5 - legB, 11);
+      ctx.lineTo(5 - legB, 11.5);
       ctx.moveTo(-6, 2);
-      ctx.lineTo(-10 - legA, 11);
+      ctx.lineTo(-10.5 - legA, 11.5);
       ctx.moveTo(-4, 2);
-      ctx.lineTo(-4 + legB, 10);
+      ctx.lineTo(-4 + legB, 10.5);
       ctx.stroke();
+
+      // Rudolph's warm glowing red nose on lead reindeer!
+      if (isRudolph) {
+        ctx.save();
+        ctx.fillStyle = '#ff5a67';
+        ctx.shadowColor = '#ff5a67';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(20, -9, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
       ctx.restore();
     }
 
     updateAndDrawSanta(ctx, w, h, dt, time, pal) {
       if (!this.santa.active) return;
-      this.santa.progress += dt / 7.5; // 7.5s smooth arc across sky
+      this.santa.progress += dt / 7.8;
 
       const p = this.santa.progress;
-      if (p >= 1.15) {
+      if (p >= 1.18) {
         this.santa.active = false;
         return;
       }
 
-      const sx = -180 + p * (w + 360);
-      const sy = h * 0.22 - Math.sin(p * Math.PI) * (h * 0.11);
-      const scale = w < 640 ? 0.62 : 0.85;
+      const sx = -200 + p * (w + 420);
+      const sy = h * 0.23 - Math.sin(p * Math.PI) * (h * 0.11);
+      const scale = w < 640 ? 0.62 : 0.88;
 
-      // Spawn golden stardust wake behind sleigh
-      if (Math.random() < 0.7) {
+      // Rich golden stardust wake behind sleigh
+      for (let k = 0; k < 2; k++) {
         this.santa.wake.push({
-          x: sx - 26 * scale,
-          y: sy + (Math.random() - 0.5) * 10,
-          r: 1.2 + Math.random() * 1.8,
-          alpha: 0.85
+          x: sx - (24 + Math.random() * 14) * scale,
+          y: sy + (Math.random() - 0.5) * 14,
+          r: 1.2 + Math.random() * 2,
+          alpha: 0.9
         });
       }
 
-      // Drop parachute gift near 42% across the sky
-      if (!this.santa.dropped && p > 0.42) {
-        this.santa.dropped = true;
-        this.droppingGift = {
-          x: Math.max(w * 0.22, Math.min(w * 0.78, sx)),
-          y: sy + 16,
-          vx: 10,
-          vy: 48,
-          state: 'falling',
-          landTimer: 7.5,
-          alpha: 1,
-          onCatch: this.santa.onCatch
-        };
+      // Drop 2 gifts at different points along the flight path (left & right of tree)
+      if (this.santa.droppedCount === 0 && p > 0.28) {
+        this.santa.droppedCount = 1;
+        this.spawnParachuteGift(Math.max(w * 0.14, Math.min(w * 0.34, sx)), sy + 18, this.santa.onCatch);
+      } else if (this.santa.droppedCount === 1 && p > 0.66) {
+        this.santa.droppedCount = 2;
+        this.spawnParachuteGift(Math.max(w * 0.66, Math.min(w * 0.86, sx)), sy + 18, this.santa.onCatch);
       }
 
       // Draw Stardust Wake
       this.santa.wake = this.santa.wake.filter((pt) => {
-        pt.alpha -= dt * 0.9;
-        pt.y += 8 * dt;
+        pt.alpha -= dt * 0.85;
+        pt.y += 9 * dt;
         if (pt.alpha <= 0) return false;
         ctx.fillStyle = `rgba(243, 214, 155, ${pt.alpha.toFixed(2)})`;
         ctx.beginPath();
@@ -832,14 +951,13 @@
         return true;
       });
 
-      // Draw Silhouette Sleigh + Reindeer Team
+      // Draw Silhouette Sleigh + 4 Reindeer Team (with Rudolph leading!)
       ctx.save();
       ctx.fillStyle = '#f3d69b';
       ctx.strokeStyle = '#f3d69b';
       ctx.shadowColor = pal.glow;
-      ctx.shadowBlur = 12;
+      ctx.shadowBlur = 14;
 
-      // Sleigh Runners & Body
       ctx.save();
       ctx.translate(sx, sy);
       ctx.scale(scale, scale);
@@ -859,107 +977,106 @@
       ctx.closePath();
       ctx.fill();
 
-      // Santa Silhouette & Sack
+      // Santa Silhouette & Gift Sack
       ctx.beginPath();
-      ctx.arc(-8, -11, 6, 0, Math.PI * 2);
-      ctx.arc(4, -13, 4.5, 0, Math.PI * 2);
+      ctx.arc(-8, -11, 6.2, 0, Math.PI * 2);
+      ctx.arc(4, -13, 4.6, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
-      // Reins connecting sleigh to 3 galloping reindeer
-      const r1x = sx + 56 * scale;
-      const r2x = sx + 96 * scale;
-      const r3x = sx + 136 * scale;
+      const r1x = sx + 54 * scale;
+      const r2x = sx + 92 * scale;
+      const r3x = sx + 130 * scale;
+      const r4x = sx + 168 * scale;
       ctx.lineWidth = 0.9;
       ctx.globalAlpha = 0.72;
       ctx.beginPath();
       ctx.moveTo(sx + 18 * scale, sy - 6 * scale);
-      ctx.quadraticCurveTo(sx + 75 * scale, sy + 2 * scale, r3x + 12 * scale, sy - 8 * scale);
+      ctx.quadraticCurveTo(sx + 92 * scale, sy + 2 * scale, r4x + 12 * scale, sy - 10 * scale);
       ctx.stroke();
       ctx.globalAlpha = 1;
 
-      this.drawReindeer(ctx, r1x, sy - 2 * scale, scale, time * 11);
-      this.drawReindeer(ctx, r2x, sy - 5 * scale, scale, time * 11 + 1.1);
-      this.drawReindeer(ctx, r3x, sy - 8 * scale, scale, time * 11 + 2.2);
+      this.drawReindeer(ctx, r1x, sy - 2 * scale, scale, time * 12, false);
+      this.drawReindeer(ctx, r2x, sy - 4.5 * scale, scale, time * 12 + 1.0, false);
+      this.drawReindeer(ctx, r3x, sy - 7 * scale, scale, time * 12 + 2.0, false);
+      this.drawReindeer(ctx, r4x, sy - 9.5 * scale, scale, time * 12 + 3.0, true);
       ctx.restore();
     }
 
-    updateAndDrawDroppingGift(ctx, w, h, dt, time, pal) {
-      const g = this.droppingGift;
-      if (!g) return;
-
+    updateAndDrawDroppingGifts(ctx, w, h, dt, time, pal) {
+      if (!this.droppingGifts.length) return;
       const groundY = h * 0.865;
-      if (g.state === 'falling') {
-        g.y += g.vy * dt;
-        g.x += Math.sin(time * 2.4) * 26 * dt;
-        if (g.y >= groundY) {
-          g.y = groundY;
-          g.state = 'landed';
+
+      this.droppingGifts = this.droppingGifts.filter((g) => {
+        if (g.state === 'falling') {
+          g.y += g.vy * dt;
+          g.x += Math.sin(time * 2.2 + g.swayPhase) * 24 * dt;
+          if (g.y >= groundY) {
+            g.y = groundY;
+            g.state = 'landed';
+          }
+        } else {
+          g.landTimer -= dt;
+          if (g.landTimer < 1.2) g.alpha = Math.max(0, g.landTimer / 1.2);
+          if (g.landTimer <= 0) return false;
         }
-      } else {
-        g.landTimer -= dt;
-        if (g.landTimer < 1.2) g.alpha = Math.max(0, g.landTimer / 1.2);
-        if (g.landTimer <= 0) {
-          this.droppingGift = null;
-          return;
+
+        ctx.save();
+        ctx.translate(g.x, g.y);
+        ctx.globalAlpha = g.alpha;
+
+        if (g.state === 'falling') {
+          ctx.strokeStyle = 'rgba(243, 214, 155, 0.65)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(-16, -24);
+          ctx.lineTo(-6, -4);
+          ctx.moveTo(16, -24);
+          ctx.lineTo(6, -4);
+          ctx.stroke();
+
+          ctx.fillStyle = 'rgba(247, 240, 226, 0.9)';
+          ctx.beginPath();
+          ctx.arc(0, -24, 17, Math.PI, 0);
+          ctx.closePath();
+          ctx.fill();
         }
-      }
 
-      ctx.save();
-      ctx.translate(g.x, g.y);
-      ctx.globalAlpha = g.alpha;
-
-      // Silk Parachute while falling
-      if (g.state === 'falling') {
-        ctx.strokeStyle = 'rgba(243, 214, 155, 0.65)';
-        ctx.lineWidth = 1;
+        const aura = ctx.createRadialGradient(0, 0, 4, 0, 0, 28);
+        aura.addColorStop(0, pal.glow);
+        aura.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = aura;
         ctx.beginPath();
-        ctx.moveTo(-16, -24);
-        ctx.lineTo(-6, -4);
-        ctx.moveTo(16, -24);
-        ctx.lineTo(6, -4);
-        ctx.stroke();
-
-        ctx.fillStyle = 'rgba(247, 240, 226, 0.88)';
-        ctx.beginPath();
-        ctx.arc(0, -24, 17, Math.PI, 0);
-        ctx.closePath();
+        ctx.arc(0, 0, 28, 0, Math.PI * 2);
         ctx.fill();
-      }
 
-      // Soft Gold Aura so user notices it's clickable
-      const aura = ctx.createRadialGradient(0, 0, 4, 0, 0, 26);
-      aura.addColorStop(0, pal.glow);
-      aura.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = aura;
-      ctx.beginPath();
-      ctx.arc(0, 0, 26, 0, Math.PI * 2);
-      ctx.fill();
+        ctx.fillStyle = g.boxColor || pal.giftMain;
+        ctx.beginPath();
+        ctx.roundRect(-12, -10, 24, 20, 3);
+        ctx.fill();
 
-      // Burgundy Gift Box with Champagne Gold Ribbon
-      ctx.fillStyle = pal.giftMain;
-      ctx.beginPath();
-      ctx.roundRect(-12, -10, 24, 20, 3);
-      ctx.fill();
-
-      ctx.fillStyle = pal.giftRibbon;
-      ctx.fillRect(-2.5, -10, 5, 20);
-      ctx.fillRect(-12, -2, 24, 4);
-      ctx.restore();
+        ctx.fillStyle = pal.giftRibbon;
+        ctx.fillRect(-2.5, -10, 5, 20);
+        ctx.fillRect(-12, -2, 24, 4);
+        ctx.restore();
+        return true;
+      });
     }
 
     hitTestDroppingGift(clientX, clientY) {
-      const g = this.droppingGift;
-      if (!g) return false;
-      const dx = clientX - g.x;
-      const dy = clientY - g.y;
-      if (dx * dx + dy * dy <= 32 * 32) {
-        this.playChristmasChime();
-        this.spawnBurst(g.x, g.y, 34);
-        const cb = g.onCatch;
-        this.droppingGift = null;
-        if (typeof cb === 'function') cb();
-        return true;
+      for (let i = this.droppingGifts.length - 1; i >= 0; i--) {
+        const g = this.droppingGifts[i];
+        const dx = clientX - g.x;
+        const dy = clientY - g.y;
+        if (dx * dx + dy * dy <= 34 * 34) {
+          this.playChristmasChime();
+          this.spawnBurst(g.x, g.y, 38);
+          this.spawnWinterFirework(g.x, g.y - 30);
+          const cb = g.onCatch;
+          this.droppingGifts.splice(i, 1);
+          if (typeof cb === 'function') cb();
+          return true;
+        }
       }
       return false;
     }

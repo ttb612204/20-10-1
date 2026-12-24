@@ -1099,7 +1099,14 @@
         if (this.env.hitTestDroppingGift(e.clientX, e.clientY)) return;
 
         const hit = this.hitTest(e.clientX, e.clientY);
-        if (!hit) return;
+        if (!hit) {
+          // Gentle stardust sparkle + soft chime when tapping open night sky!
+          if (this.introState === 'ready') {
+            this.env.spawnBurst(e.clientX, e.clientY, 18);
+            this.env.playSoftSparkle();
+          }
+          return;
+        }
 
         if (hit.type === 'star') {
           if (this.introState === 'waiting') {
@@ -1108,7 +1115,8 @@
             this.lightWave = this.mode === 'tree' ? 1 : 0;
             this.lightWaveDir = this.mode === 'tree' ? -1 : 1;
             this.env.playChristmasChime();
-            this.env.spawnBurst(e.clientX, e.clientY, 36);
+            this.env.spawnBurst(e.clientX, e.clientY, 38);
+            this.env.spawnWinterFirework(e.clientX, e.clientY - 24);
             if (this.cb.onStarClick) this.cb.onStarClick();
           }
         } else if (hit.type === 'gift') {
