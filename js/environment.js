@@ -202,27 +202,67 @@
       const rand = mulberry32(88421);
       const isMobile = w < 640;
 
-      // LAYER 1 — DREAMY WINTER NIGHT SKY (WARMER, RICHER TWILIGHT BLUE — NOT GLOOMY BLACK)
+      // LAYER 1 — DREAMY COZY PASTEL-WINTER SKY (WARM TWILIGHT BLUE + SOFT BLUSH-GOLD GLOW)
       const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.86);
-      skyGrad.addColorStop(0, '#0a1428');
-      skyGrad.addColorStop(0.42, pal.skyLow);
-      skyGrad.addColorStop(0.75, pal.horizon);
-      skyGrad.addColorStop(1, '#264166');
+      skyGrad.addColorStop(0, '#0c162c');
+      skyGrad.addColorStop(0.38, '#152748');
+      skyGrad.addColorStop(0.72, '#223d66');
+      skyGrad.addColorStop(1, '#314f7a');
       ctx.fillStyle = skyGrad;
       ctx.fillRect(0, 0, w, h);
 
-      // Soft Pastel Aurora Glow (Warm Champagne + Dreamy Rose-Ice)
-      const a1 = ctx.createRadialGradient(w * 0.25, h * 0.24, 20, w * 0.25, h * 0.24, w * 0.52);
-      a1.addColorStop(0, pal.aurora1);
+      // Soft Pastel Aurora Glow (Warm Rose-Peach + Champagne Gold + Ice Blue)
+      const a1 = ctx.createRadialGradient(w * 0.25, h * 0.24, 20, w * 0.25, h * 0.24, w * 0.54);
+      a1.addColorStop(0, 'rgba(255, 198, 214, 0.14)');
+      a1.addColorStop(0.5, pal.aurora1);
       a1.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = a1;
       ctx.fillRect(0, 0, w, h);
 
-      const a2 = ctx.createRadialGradient(w * 0.75, h * 0.26, 20, w * 0.75, h * 0.26, w * 0.48);
+      const a2 = ctx.createRadialGradient(w * 0.76, h * 0.26, 20, w * 0.76, h * 0.26, w * 0.48);
       a2.addColorStop(0, pal.aurora2);
       a2.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = a2;
       ctx.fillRect(0, 0, w, h);
+
+      // Delicate Hanging Star & Snowflake Garlands in Top Corners (Korean Christmas Card Vibe!)
+      const drawHangingCharm = (hx, len, isStar) => {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(243, 214, 155, 0.36)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(hx, 0);
+        ctx.lineTo(hx, len);
+        ctx.stroke();
+
+        ctx.translate(hx, len + 5);
+        ctx.fillStyle = '#fff5dc';
+        ctx.shadowColor = 'rgba(243, 214, 155, 0.8)';
+        ctx.shadowBlur = 10;
+        if (isStar) {
+          ctx.beginPath();
+          for (let i = 0; i < 8; i++) {
+            const r = i % 2 === 0 ? 5.5 : 2;
+            const a = (i * Math.PI) / 4;
+            if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+            else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+          }
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      };
+
+      if (!isMobile) {
+        drawHangingCharm(w * 0.16, 48, true);
+        drawHangingCharm(w * 0.21, 30, false);
+        drawHangingCharm(w * 0.78, 34, false);
+        drawHangingCharm(w * 0.84, 54, true);
+      }
 
       // LAYER 2 — NATURAL TEXTURED MOON (OFF-CENTER UPPER RIGHT)
       const moonX = w * (isMobile ? 0.83 : 0.81);
@@ -565,11 +605,116 @@
       ctx.arc(10, -56, 3.8, 0, Math.PI * 2);
       ctx.fill();
 
+      // Little smile on snowman
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1.4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, -34.5, 4.2, 0.2 * Math.PI, 0.8 * Math.PI);
+      ctx.stroke();
+
       // Little buttons
       ctx.fillStyle = '#2d3748';
       ctx.beginPath();
       ctx.arc(0, -16, 1.6, 0, Math.PI * 2);
       ctx.arc(0, -9, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // CUTE BABY REINDEER / WINTER BEAR COMPANION (on right snowbank — rosy cheeks, cute antlers & scarf!)
+      const rdScale = isMobile ? 0.62 : 0.88;
+      const rdX = w * (isMobile ? 0.78 : 0.71);
+      const rdY = h * 0.878;
+      ctx.save();
+      ctx.translate(rdX, rdY);
+      ctx.scale(rdScale, rdScale);
+
+      // Soft shadow
+      ctx.fillStyle = 'rgba(6, 12, 24, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(0, 3, 19, 5.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Fluffy warm caramel body
+      const bGrad = ctx.createRadialGradient(-3, -15, 2, 0, -13, 18);
+      bGrad.addColorStop(0, '#e3b083');
+      bGrad.addColorStop(1, '#a97148');
+      ctx.fillStyle = bGrad;
+      ctx.beginPath();
+      ctx.ellipse(0, -13, 14, 15, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cream belly patch
+      ctx.fillStyle = '#faebd7';
+      ctx.beginPath();
+      ctx.ellipse(0, -11, 8.5, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Little cute antlers
+      ctx.strokeStyle = '#734729';
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-6, -42); ctx.lineTo(-10, -53);
+      ctx.moveTo(-8, -48); ctx.lineTo(-4, -52);
+      ctx.moveTo(6, -42); ctx.lineTo(10, -53);
+      ctx.moveTo(8, -48); ctx.lineTo(4, -52);
+      ctx.stroke();
+
+      // Round cute ears
+      ctx.fillStyle = '#c48b5e';
+      ctx.beginPath();
+      ctx.ellipse(-12, -37, 5, 3.5, -0.4, 0, Math.PI * 2);
+      ctx.ellipse(12, -37, 5, 3.5, 0.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Big cute round head
+      const hGrad = ctx.createRadialGradient(-4, -36, 2, 0, -33, 15);
+      hGrad.addColorStop(0, '#ecc098');
+      hGrad.addColorStop(1, '#b57b4e');
+      ctx.fillStyle = hGrad;
+      ctx.beginPath();
+      ctx.arc(0, -33, 13.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cream muzzle
+      ctx.fillStyle = '#fdf2e3';
+      ctx.beginPath();
+      ctx.ellipse(0, -29, 7, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Sparkling big kawaii eyes
+      ctx.fillStyle = '#1b1a22';
+      ctx.beginPath();
+      ctx.arc(-5, -35, 2.2, 0, Math.PI * 2);
+      ctx.arc(5, -35, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(-5.6, -35.8, 0.85, 0, Math.PI * 2);
+      ctx.arc(4.4, -35.8, 0.85, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rosy blush cheeks
+      ctx.fillStyle = 'rgba(255, 145, 170, 0.55)';
+      ctx.beginPath();
+      ctx.ellipse(-8.5, -31.5, 3, 1.8, 0, 0, Math.PI * 2);
+      ctx.ellipse(8.5, -31.5, 3, 1.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cute glowing Rudolph red button nose
+      ctx.fillStyle = '#e54d5e';
+      ctx.beginPath();
+      ctx.arc(0, -30.5, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cozy pastel mint-gold winter scarf
+      ctx.fillStyle = '#5ab89a';
+      ctx.beginPath();
+      ctx.roundRect(-11, -24, 22, 5.5, 3);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.roundRect(-9, -20, 5.5, 11, 2.5);
       ctx.fill();
       ctx.restore();
       ctx.restore();
