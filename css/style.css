@@ -192,7 +192,8 @@ button:focus-visible {
 
 /* 3. MINIMALIST HUD (HIDDEN & NON-INTERACTIVE DURING INTRO, FADES IN AT 2.3s) */
 .hud-top,
-.hud-bottom {
+.hud-bottom,
+.quick-rail {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -200,14 +201,105 @@ button:focus-visible {
 }
 
 body.state-intro .hud-top *,
-body.state-intro .hud-bottom * {
+body.state-intro .hud-bottom *,
+body.state-intro .quick-rail * {
   pointer-events: none !important;
 }
 
 body.state-ready .hud-top,
-body.state-ready .hud-bottom {
+body.state-ready .hud-bottom,
+body.state-ready .quick-rail {
   opacity: 1;
   visibility: visible;
+}
+
+.hud-left {
+  justify-self: start;
+  pointer-events: auto;
+}
+
+.quick-palette-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+}
+
+.q-swatch {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  transition: transform 0.2s var(--ease-spring), border-color 0.2s ease;
+}
+
+.q-swatch:hover { transform: scale(1.22); }
+.q-swatch.is-active {
+  border-color: #ffffff;
+  transform: scale(1.22);
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.55);
+}
+
+/* Floating Right Quick-Action Rail */
+.quick-rail {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  top: 52%;
+  transform: translateY(-50%);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rail-btn {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 60px;
+  min-height: 54px;
+  padding: 7px 8px;
+  border-radius: 16px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  color: var(--ivory);
+  cursor: pointer;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.34);
+  transition: transform 0.22s var(--ease-spring), border-color 0.2s ease, background 0.2s ease;
+}
+
+.rail-btn:hover {
+  transform: translateX(-3px) scale(1.04);
+  border-color: var(--accent);
+  background: rgba(229, 192, 120, 0.16);
+  color: var(--accent-soft);
+}
+
+.rail-svg {
+  width: 18px;
+  height: 18px;
+}
+
+.rail-lbl {
+  font-size: 0.66rem;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  color: var(--text-muted);
+}
+
+.rail-btn:hover .rail-lbl {
+  color: var(--accent-soft);
 }
 
 .hud-top {
@@ -467,6 +559,15 @@ body.state-ready .hud-bottom {
   display: flex;
   flex-direction: column;
   gap: 22px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(229, 192, 120, 0.35) transparent;
+}
+
+.drawer-body::-webkit-scrollbar { width: 5px; }
+.drawer-body::-webkit-scrollbar-track { background: transparent; }
+.drawer-body::-webkit-scrollbar-thumb {
+  background: rgba(229, 192, 120, 0.32);
+  border-radius: 999px;
 }
 
 .drawer-section {
@@ -1220,7 +1321,34 @@ body.state-ready .hud-bottom {
 /* 9. RESPONSIVE MOBILE-FIRST */
 @media (max-width: 640px) {
   .hud-top {
-    padding: max(10px, env(safe-area-inset-top)) 12px 6px;
+    padding: max(10px, env(safe-area-inset-top)) 10px 6px;
+  }
+
+  .quick-palette-pill {
+    height: 36px;
+    padding: 0 8px;
+    gap: 5px;
+  }
+
+  .q-swatch {
+    width: 12px;
+    height: 12px;
+  }
+
+  .quick-rail {
+    right: 8px;
+    gap: 7px;
+  }
+
+  .rail-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 6px;
+    border-radius: 14px;
+  }
+
+  .rail-lbl {
+    display: none;
   }
 
   .hud-bottom {

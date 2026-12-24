@@ -167,7 +167,7 @@
   // 5. 4-MODE BAR & PALETTE SYNC (MANUAL CHOICE NEVER OVERRIDDEN!)
   // =========================================================================
   const modeButtons = document.querySelectorAll('.mode-btn');
-  const paletteItems = document.querySelectorAll('.pal-item');
+  const paletteItems = document.querySelectorAll('.pal-item, .q-swatch');
   const chkAutoPalette = document.getElementById('chk-auto-palette');
 
   function applyPalette(id, isManual = false) {
@@ -258,6 +258,19 @@
 
   const btnGiftShortcut = document.getElementById('btn-gift-shortcut');
   if (btnGiftShortcut) btnGiftShortcut.addEventListener('click', () => openGiftAndLetter());
+
+  // Wire up Floating Right Quick-Action Rail buttons
+  document.getElementById('rail-wish')?.addEventListener('click', () => openWishModal());
+  document.getElementById('rail-santa')?.addEventListener('click', () => {
+    if (env.triggerSanta(() => showToast(randomSantaWish(), 4500))) {
+      showToast('Đàn tuần lộc đang bay ngang bầu trời — chú ý bắt hộp quà nhé!');
+    }
+  });
+  document.getElementById('rail-photos')?.addEventListener('click', () => openSnowglobe(0));
+  document.getElementById('rail-save')?.addEventListener('click', () => {
+    const isPortrait = window.innerHeight >= window.innerWidth;
+    handleExport(isPortrait ? 'portrait' : 'landscape');
+  });
 
   // Export High-Res PNG (1080x1920 Portrait & 1920x1080 Landscape)
   async function handleExport(orientation) {
