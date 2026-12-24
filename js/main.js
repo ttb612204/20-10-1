@@ -1,16 +1,48 @@
 /**
- * THE STARLIGHT NAME TREE — MAIN INTERACTION CONTROLLER
- * Bùi Thị Hương Giang • Merry Christmas 24/12
+ * ENCHANTED CHRISTMAS NIGHT — MAIN UI & INTERACTION CONTROLLER
+ * Connects: PersonalizationConfig, EnchantedEnvironment, EnchantedScene,
+ *           Audio, Minimalist HUD, Options Drawer, Snowglobe, Gift Unbox,
+ *           Luxury Letter, Continuous-Stroke Frost Scratch Card, Wish Sky, PNG Export
  */
 
 (function () {
   'use strict';
 
-  const WFX = window.WinterFX;
-  const photos = Array.isArray(window.NOEL_PHOTOS) ? window.NOEL_PHOTOS : [];
+  const CFG = window.ENCHANTED_CONFIG;
+  const P = CFG.PERSONALIZATION;
+  const rawPhotos = Array.isArray(window.NOEL_PHOTOS) ? window.NOEL_PHOTOS : [];
+  const photos = P.photoWishes.map((meta, idx) => ({
+    ...meta,
+    src: rawPhotos[idx] ? rawPhotos[idx].src : ''
+  }));
 
   // =========================================================================
-  // 1. TOAST HELPER
+  // 1. HYDRATE PERSONALIZED COPY FROM CENTRAL CONFIG
+  // =========================================================================
+  const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+  setText('intro-occasion', P.intro.occasion);
+  setText('intro-greeting', P.intro.greeting);
+  setText('intro-subtitle', P.intro.subtitle);
+  setText('intro-star-hint', P.intro.hint);
+  setText('hud-occasion', P.occasion);
+  setText('hud-sub', `for ${P.nickname} • ${P.date}`);
+  setText('pedestal-engraving', P.nickname);
+  setText('letter-kicker', P.letter.kicker);
+  setText('letter-heading', P.letter.heading);
+  setText('frost-guide', P.letter.scratchPrompt);
+  setText('frost-secret-title', P.letter.secretTitle);
+  setText('frost-secret-text', P.letter.secretWish);
+
+  const letterContent = document.getElementById('letter-content');
+  if (letterContent) {
+    letterContent.innerHTML =
+      `<p class="salutation">${P.letter.salutation}</p>` +
+      P.letter.paragraphs.map((p) => `<p>${p}</p>`).join('') +
+      `<div class="letter-signoff">— ${P.letter.signature} —</div>`;
+  }
+
+  // =========================================================================
+  // 2. TOAST HELPER
   // =========================================================================
   const toastEl = document.getElementById('toast-banner');
   let toastTimer = null;
@@ -24,52 +56,75 @@
   }
 
   // =========================================================================
-  // 2. INITIALIZE 3D NAME TREE ENGINE & AUDIO-REACTIVE LOOP
+  // 3. BOOT ENVIRONMENT & UNIFIED 4-MODE SCENE ENGINE
   // =========================================================================
-  const treeCanvas = document.getElementById('tree-canvas');
-  const tree3D = treeCanvas && window.NameTree3D
-    ? new window.NameTree3D(treeCanvas, {
-        onOrnamentClick: (idx) => openSnowglobe(idx),
-        onStarClick: (x, y) => {
-          WFX.playChristmasChime();
-          WFX.burstSnowflakes(x, y, 48);
-          showToast('✨ Ngôi sao Bắc Đẩu vừa thắp sáng toàn bộ cây thông của Hương Giang!');
+  const env = new window.EnchantedEnvironment();
+  const mainCanvas = document.getElementById('main-canvas');
+  const introLayer = document.getElementById('intro-layer');
+
+  let anyModalOpen = false;
+  let manualPaletteChosen = false;
+  let autoPaletteEnabled = true;
+
+  const scene = new window.EnchantedScene(mainCanvas, env, {
+    onIntroStart: () => {
+      if (introLayer) introLayer.classList.remove('is-active');
+      startMusic();
+      env.playChristmasChime();
+    },
+    onIntroComplete: () => {
+      document.body.classList.remove('state-intro');
+      document.body.classList.add('state-ready');
+      // Schedule gentle Santa flyby after 16s if no modal is open
+      setTimeout(() => {
+        if (!anyModalOpen) {
+          env.triggerSanta(() => showToast(randomSantaWish(), 4500));
         }
-      })
-    : null;
-
-  // Feed live Audio-Reactive beat level into the 3D tree
-  function syncAudioBeat() {
-    if (tree3D && WFX) {
-      tree3D.setAudioLevel(WFX.getAudioBeatLevel());
+      }, 16000);
+    },
+    onStarClick: () => {
+      showToast(`Ngôi sao vừa thắp sáng đêm Giáng Sinh cho ${P.nickname}`);
+    },
+    onOrnamentClick: (idx) => {
+      openSnowglobe(idx);
+    },
+    onGiftClick: () => {
+      openGiftAndLetter();
     }
-    requestAnimationFrame(syncAudioBeat);
+  });
+
+  function randomSantaWish() {
+    return P.santaWishes[Math.floor(Math.random() * P.santaWishes.length)];
   }
-  syncAudioBeat();
+
+  const introHintBtn = document.getElementById('intro-star-hint');
+  if (introHintBtn) {
+    introHintBtn.addEventListener('click', () => scene.startIntroIgnition());
+  }
 
   // =========================================================================
-  // 3. MUSIC PLAYER (JINGLE BELLS PIANO + SMOOTH FADE-IN)
+  // 4. ORIGINAL AUDIO TRACK CONTROLLER (SMOOTH FADE-IN)
   // =========================================================================
   const bgAudio = document.getElementById('bg-audio');
-  const musicPlayer = document.getElementById('music-player');
-  const musicState = document.getElementById('music-state');
-  let isPlaying = false;
+  const btnMusic = document.getElementById('btn-music');
+  let isMusicPlaying = false;
   let fadeTimer = null;
 
-  function updateMusicUI(playing) {
-    isPlaying = playing;
-    if (musicPlayer) musicPlayer.classList.toggle('is-playing', playing);
-    if (musicState) musicState.textContent = playing ? 'Đang phát ♫' : 'Chạm để phát';
+  if (bgAudio && P.audioSrc) bgAudio.src = P.audioSrc;
+
+  function setMusicUI(playing) {
+    isMusicPlaying = playing;
+    if (btnMusic) btnMusic.classList.toggle('is-playing', playing);
   }
 
   function startMusic() {
-    if (!bgAudio || isPlaying) return;
-    WFX.connectMusicAnalyser(bgAudio);
+    if (!bgAudio || isMusicPlaying) return;
+    env.connectMusicAnalyser(bgAudio);
     bgAudio.volume = 0.02;
     const p = bgAudio.play();
     if (p !== undefined) {
       p.then(() => {
-        updateMusicUI(true);
+        setMusicUI(true);
         clearInterval(fadeTimer);
         let vol = 0.02;
         fadeTimer = setInterval(() => {
@@ -83,180 +138,219 @@
 
   function toggleMusic() {
     if (!bgAudio) return;
-    if (isPlaying) {
+    if (isMusicPlaying) {
       clearInterval(fadeTimer);
       bgAudio.pause();
-      updateMusicUI(false);
+      setMusicUI(false);
     } else {
       startMusic();
     }
   }
 
-  if (musicPlayer) {
-    musicPlayer.addEventListener('click', toggleMusic);
-    musicPlayer.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        toggleMusic();
+  if (btnMusic) btnMusic.addEventListener('click', toggleMusic);
+
+  // =========================================================================
+  // 5. 4-MODE BAR & PALETTE SYNC (MANUAL CHOICE NEVER OVERRIDDEN!)
+  // =========================================================================
+  const modeButtons = document.querySelectorAll('.mode-btn');
+  const paletteItems = document.querySelectorAll('.pal-item');
+  const chkAutoPalette = document.getElementById('chk-auto-palette');
+
+  function applyPalette(id, isManual = false) {
+    if (!CFG.PALETTES[id]) return;
+    if (isManual) manualPaletteChosen = true;
+    document.body.setAttribute('data-palette', id);
+    scene.setPalette(id);
+    paletteItems.forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-palette') === id));
+  }
+
+  modeButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.getAttribute('data-mode');
+      modeButtons.forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+      scene.setMode(mode);
+
+      if (autoPaletteEnabled && !manualPaletteChosen) {
+        const targetPal = CFG.MODE_DEFAULT_PALETTE[mode];
+        if (targetPal) applyPalette(targetPal, false);
+      }
+    });
+  });
+
+  paletteItems.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      applyPalette(btn.getAttribute('data-palette'), true);
+      env.playSoftSparkle();
+    });
+  });
+
+  if (chkAutoPalette) {
+    chkAutoPalette.addEventListener('change', () => {
+      autoPaletteEnabled = chkAutoPalette.checked;
+      if (autoPaletteEnabled) {
+        manualPaletteChosen = false;
+        const targetPal = CFG.MODE_DEFAULT_PALETTE[scene.mode];
+        if (targetPal) applyPalette(targetPal, false);
       }
     });
   }
 
   // =========================================================================
-  // 4. OPENING CURTAIN — IGNITE THE CHRISTMAS TREE
+  // 6. COLLAPSIBLE OPTIONS DRAWER
   // =========================================================================
-  const introOverlay = document.getElementById('intro-overlay');
-  const btnIgniteTree = document.getElementById('btn-ignite-tree');
-  const btnEnterNoel = document.getElementById('btn-enter-noel');
+  const btnMenu = document.getElementById('btn-menu');
+  const drawer = document.getElementById('options-drawer');
+  const drawerBackdrop = document.getElementById('drawer-backdrop');
+  const btnCloseDrawer = document.getElementById('btn-close-drawer');
 
-  function igniteTree() {
-    if (introOverlay) introOverlay.classList.remove('is-visible');
-    startMusic();
-    WFX.playChristmasChime();
-    WFX.burstSnowflakes(window.innerWidth / 2, window.innerHeight * 0.42, 65);
-    if (tree3D) tree3D.triggerLightWave();
-
-    // Schedule an automatic magical Santa flyby after 14 seconds
-    setTimeout(() => {
-      WFX.triggerSantaFlyby((msg) => showToast(msg, 4500));
-    }, 14000);
+  function openDrawer() {
+    if (!drawer || !drawerBackdrop) return;
+    drawer.classList.add('is-open');
+    drawer.setAttribute('aria-hidden', 'false');
+    drawerBackdrop.classList.add('is-open');
+    if (btnMenu) btnMenu.setAttribute('aria-expanded', 'true');
   }
 
-  if (btnIgniteTree) btnIgniteTree.addEventListener('click', igniteTree);
-  if (btnEnterNoel) btnEnterNoel.addEventListener('click', igniteTree);
+  function closeDrawer() {
+    if (!drawer || !drawerBackdrop) return;
+    drawer.classList.remove('is-open');
+    drawer.setAttribute('aria-hidden', 'true');
+    drawerBackdrop.classList.remove('is-open');
+    if (btnMenu) btnMenu.setAttribute('aria-expanded', 'false');
+  }
 
-  // =========================================================================
-  // 5. TOPBAR: 5 COLOR PALETTES & SFX TOGGLE
-  // =========================================================================
-  const swatches = document.querySelectorAll('.swatch');
-  swatches.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const key = btn.getAttribute('data-palette');
-      swatches.forEach((s) => s.classList.remove('is-active'));
-      btn.classList.add('is-active');
-      document.body.setAttribute('data-palette', key);
-      if (tree3D) {
-        tree3D.setTheme(key);
-        tree3D.triggerLightWave();
-      }
-      WFX.playSparklePop();
+  if (btnMenu) btnMenu.addEventListener('click', openDrawer);
+  if (btnCloseDrawer) btnCloseDrawer.addEventListener('click', closeDrawer);
+  if (drawerBackdrop) drawerBackdrop.addEventListener('click', closeDrawer);
+
+  // Drawer Actions
+  const bindDrawerAct = (id, fn) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('click', () => { closeDrawer(); fn(); });
+  };
+
+  bindDrawerAct('act-open-wish', () => openWishModal());
+  bindDrawerAct('act-call-santa', () => {
+    if (env.triggerSanta(() => showToast(randomSantaWish(), 4500))) {
+      showToast('Đàn tuần lộc đang bay ngang bầu trời — chú ý bắt hộp quà nhé!');
+    }
+  });
+  bindDrawerAct('act-view-photos', () => openSnowglobe(0));
+  bindDrawerAct('act-open-gift', () => openGiftAndLetter());
+
+  const btnGiftShortcut = document.getElementById('btn-gift-shortcut');
+  if (btnGiftShortcut) btnGiftShortcut.addEventListener('click', () => openGiftAndLetter());
+
+  // Export High-Res PNG (1080x1920 Portrait & 1920x1080 Landscape)
+  async function handleExport(orientation) {
+    showToast('Đang kết xuất thiệp chất lượng cao...');
+    const res = await scene.exportPostcardPNG(orientation);
+    if (res && res.ok) {
+      showToast(`Đã tạo xong thiệp PNG ${res.w}×${res.h} (${Math.round(res.size / 1024)} KB)`);
+    } else {
+      showToast('Không thể tạo ảnh PNG trên trình duyệt này, vui lòng thử lại.');
+    }
+  }
+
+  bindDrawerAct('act-export-portrait', () => handleExport('portrait'));
+  bindDrawerAct('act-export-landscape', () => handleExport('landscape'));
+
+  // SFX, Reduced Motion & Adaptive Quality Controls
+  const chkSfx = document.getElementById('chk-sfx');
+  if (chkSfx) chkSfx.addEventListener('change', () => { env.sfxEnabled = chkSfx.checked; });
+
+  const chkReduced = document.getElementById('chk-reduced-motion');
+  if (chkReduced) {
+    chkReduced.checked = env.reducedMotion;
+    chkReduced.addEventListener('change', () => env.setReducedMotion(chkReduced.checked));
+  }
+
+  const qualityPills = document.querySelectorAll('.q-pill');
+  function syncQualityUI(level) {
+    qualityPills.forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-quality') === level));
+  }
+  syncQualityUI(env.quality);
+  qualityPills.forEach((b) => {
+    b.addEventListener('click', () => {
+      const q = b.getAttribute('data-quality');
+      scene.setQuality(q);
+      syncQualityUI(q);
     });
   });
 
-  const btnSfx = document.getElementById('btn-sfx');
-  const sfxIcon = document.getElementById('sfx-icon');
-  if (btnSfx) {
-    btnSfx.addEventListener('click', () => {
-      const next = !WFX.isSfxEnabled();
-      WFX.setSfxEnabled(next);
-      if (sfxIcon) sfxIcon.textContent = next ? '🔔' : '🔕';
-      if (next) WFX.playSparklePop();
-    });
-  }
-
   // =========================================================================
-  // 6. DOCK CONTROLS: 4 MORPH SHAPES, SANTA, POSTCARD SNAPSHOT
-  // =========================================================================
-  const shapeBtns = document.querySelectorAll('.dock-btn[data-shape]');
-  shapeBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const shape = btn.getAttribute('data-shape');
-      shapeBtns.forEach((b) => b.classList.remove('is-active'));
-      btn.classList.add('is-active');
-      if (tree3D) tree3D.setMode(shape);
-      WFX.playChristmasChime();
-    });
-  });
-
-  const btnCallSanta = document.getElementById('btn-call-santa');
-  if (btnCallSanta) {
-    btnCallSanta.addEventListener('click', () => {
-      showToast('🛷 Ông Già Noel & đàn tuần lộc đang bay qua trời — chú ý bắt hộp quà rơi nhé!');
-      WFX.triggerSantaFlyby((msg) => showToast(msg, 4600));
-    });
-  }
-
-  const btnSnapshot = document.getElementById('btn-snapshot');
-  if (btnSnapshot) {
-    btnSnapshot.addEventListener('click', () => {
-      if (!tree3D) return;
-      WFX.playSparklePop();
-      tree3D.capturePostcard('Bùi Thị Hương Giang');
-      showToast('📸 Đã lưu bưu thiếp Cây Thông Giáng Sinh (.PNG) về máy!');
-    });
-  }
-
-  // =========================================================================
-  // 7. MODAL 1: PHYSICS SNOWGLOBE VIEWER (5 PHOTOS)
+  // 7. MODAL 1: CRYSTAL SNOWGLOBE (PHYSICS SNOW + SWIPE + FULL PHOTO)
   // =========================================================================
   const globeModal = document.getElementById('snowglobe-modal');
-  const globeAssembly = document.getElementById('snowglobe-assembly');
+  const globeObj = document.getElementById('snowglobe-object');
   const globeImg = document.getElementById('globe-img');
   const globeTag = document.getElementById('globe-tag');
+  const globeCounter = document.getElementById('globe-counter');
   const globeTitle = document.getElementById('globe-title');
   const globeWish = document.getElementById('globe-wish');
-  const btnCloseGlobe = document.getElementById('btn-close-globe');
-  const btnGlobePrev = document.getElementById('btn-globe-prev');
-  const btnGlobeNext = document.getElementById('btn-globe-next');
-  const btnShakeGlobe = document.getElementById('btn-shake-globe');
+  const globeSwipeZone = document.getElementById('globe-swipe-zone');
   const globeCanvas = document.getElementById('globe-snow-canvas');
   const gCtx = globeCanvas ? globeCanvas.getContext('2d') : null;
 
+  const fullModal = document.getElementById('fullphoto-modal');
+  const fullImg = document.getElementById('fullphoto-img');
+
   let activeGlobeIdx = 0;
   let globeFlakes = [];
-  let globeAnimRunning = false;
+  let globeRaf = null;
 
-  function seedGlobeSnow(turbulence = 1) {
+  function seedGlobeFlakes(energy = 1.4) {
     globeFlakes = [];
-    for (let i = 0; i < 65; i++) {
+    for (let i = 0; i < 72; i++) {
       globeFlakes.push({
-        x: Math.random() * 280,
-        y: Math.random() * 280,
-        vx: (Math.random() - 0.5) * 3.8 * turbulence,
-        vy: (Math.random() - 0.7) * 3.5 * turbulence,
-        r: 1.4 + Math.random() * 2.4,
-        alpha: 0.5 + Math.random() * 0.5
+        x: Math.random() * 380,
+        y: Math.random() * 380,
+        vx: (Math.random() - 0.5) * 4.5 * energy,
+        vy: (Math.random() - 0.7) * 4 * energy,
+        r: 1.5 + Math.random() * 2.5,
+        alpha: 0.45 + Math.random() * 0.5
       });
     }
   }
 
   function tickGlobeSnow() {
-    if (!globeAnimRunning || !gCtx) return;
-    gCtx.clearRect(0, 0, 280, 280);
-
+    if (!gCtx || !globeModal.classList.contains('is-open')) {
+      globeRaf = null;
+      return;
+    }
+    gCtx.clearRect(0, 0, 380, 380);
     for (let i = 0; i < globeFlakes.length; i++) {
       const f = globeFlakes[i];
       f.vx *= 0.985;
-      f.vy = f.vy * 0.985 + 0.045; // Gentle settling gravity
-      f.x += f.vx + Math.sin(Date.now() * 0.002 + i) * 0.25;
+      f.vy = f.vy * 0.985 + 0.05;
+      f.x += f.vx + Math.sin(performance.now() * 0.002 + i) * 0.25;
       f.y += f.vy;
+      if (f.y > 374) { f.y = 6; f.x = Math.random() * 380; f.vy = 0.6 + Math.random() * 0.8; }
+      if (f.x < 0) f.x = 380;
+      if (f.x > 380) f.x = 0;
 
-      if (f.y > 276) {
-        f.y = 4;
-        f.x = Math.random() * 280;
-        f.vy = 0.5 + Math.random() * 0.8;
-      }
-      if (f.x < 0) f.x = 280;
-      if (f.x > 280) f.x = 0;
-
+      gCtx.fillStyle = `rgba(244, 248, 255, ${f.alpha})`;
       gCtx.beginPath();
       gCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-      gCtx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
       gCtx.fill();
     }
-    requestAnimationFrame(tickGlobeSnow);
+    globeRaf = requestAnimationFrame(tickGlobeSnow);
   }
 
   function shakeGlobe() {
-    if (globeAssembly) {
-      globeAssembly.classList.remove('is-shaking');
-      void globeAssembly.offsetWidth;
-      globeAssembly.classList.add('is-shaking');
+    if (globeObj) {
+      globeObj.classList.remove('is-shaking');
+      void globeObj.offsetWidth;
+      globeObj.classList.add('is-shaking');
     }
-    WFX.playChristmasChime();
+    env.playChristmasChime();
     globeFlakes.forEach((f) => {
-      f.vx = (Math.random() - 0.5) * 9;
-      f.vy = -2 - Math.random() * 7;
+      f.vx = (Math.random() - 0.5) * 11;
+      f.vy = -3 - Math.random() * 8;
     });
   }
 
@@ -267,45 +361,72 @@
 
     if (globeImg) globeImg.src = item.src;
     if (globeTag) globeTag.textContent = item.tag;
+    if (globeCounter) globeCounter.textContent = `${activeGlobeIdx + 1} / ${photos.length}`;
     if (globeTitle) globeTitle.textContent = item.title;
     if (globeWish) globeWish.textContent = item.wish;
 
+    anyModalOpen = true;
+    scene.setPaused(true);
     globeModal.classList.add('is-open');
     globeModal.setAttribute('aria-hidden', 'false');
-    WFX.playSparklePop();
+    env.playSoftSparkle();
 
-    seedGlobeSnow(1.8);
-    if (!globeAnimRunning) {
-      globeAnimRunning = true;
-      tickGlobeSnow();
-    }
+    seedGlobeFlakes(1.6);
+    if (!globeRaf) tickGlobeSnow();
   }
 
   function closeSnowglobe() {
     if (!globeModal) return;
     globeModal.classList.remove('is-open');
     globeModal.setAttribute('aria-hidden', 'true');
-    globeAnimRunning = false;
+    anyModalOpen = false;
+    scene.setPaused(false);
   }
 
-  if (btnCloseGlobe) btnCloseGlobe.addEventListener('click', closeSnowglobe);
-  if (btnGlobePrev) btnGlobePrev.addEventListener('click', () => openSnowglobe(activeGlobeIdx - 1));
-  if (btnGlobeNext) btnGlobeNext.addEventListener('click', () => openSnowglobe(activeGlobeIdx + 1));
-  if (btnShakeGlobe) btnShakeGlobe.addEventListener('click', shakeGlobe);
-  if (globeModal) {
-    globeModal.addEventListener('click', (e) => {
-      if (e.target === globeModal) closeSnowglobe();
-    });
+  document.getElementById('btn-close-globe')?.addEventListener('click', closeSnowglobe);
+  document.getElementById('btn-globe-prev')?.addEventListener('click', () => openSnowglobe(activeGlobeIdx - 1));
+  document.getElementById('btn-globe-next')?.addEventListener('click', () => openSnowglobe(activeGlobeIdx + 1));
+  document.getElementById('btn-shake-globe')?.addEventListener('click', shakeGlobe);
+
+  document.getElementById('btn-full-photo')?.addEventListener('click', () => {
+    const item = photos[activeGlobeIdx];
+    if (!item || !fullModal || !fullImg) return;
+    fullImg.src = item.src;
+    fullModal.classList.add('is-open');
+    fullModal.setAttribute('aria-hidden', 'false');
+  });
+
+  function closeFullPhoto() {
+    if (!fullModal) return;
+    fullModal.classList.remove('is-open');
+    fullModal.setAttribute('aria-hidden', 'true');
+  }
+  document.getElementById('btn-close-fullphoto')?.addEventListener('click', closeFullPhoto);
+  fullModal?.addEventListener('click', (e) => { if (e.target === fullModal) closeFullPhoto(); });
+  globeModal?.addEventListener('click', (e) => { if (e.target === globeModal) closeSnowglobe(); });
+
+  // Horizontal Touch Swipe inside Snowglobe
+  let gSwipeX = 0;
+  if (globeSwipeZone) {
+    globeSwipeZone.addEventListener('touchstart', (e) => { gSwipeX = e.changedTouches[0].screenX; }, { passive: true });
+    globeSwipeZone.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].screenX - gSwipeX;
+      if (Math.abs(dx) > 48) {
+        if (dx < 0) openSnowglobe(activeGlobeIdx + 1);
+        else openSnowglobe(activeGlobeIdx - 1);
+      }
+    }, { passive: true });
   }
 
   // =========================================================================
-  // 8. MODAL 2: CHRISTMAS LETTER + FROST SILVER SCRATCH CARD
+  // 8. MODAL 2: GIFT UNBOX (1.2s) + IVORY LETTER + CONTINUOUS FROST SCRATCH
   // =========================================================================
   const letterModal = document.getElementById('letter-modal');
-  const btnOpenLetter = document.getElementById('btn-open-letter');
-  const btnCloseLetter = document.getElementById('btn-close-letter');
+  const unboxStage = document.getElementById('gift-unbox-stage');
+  const letterSheet = document.getElementById('letter-sheet');
   const frostBox = document.getElementById('frost-box');
   const frostCanvas = document.getElementById('frost-canvas');
+  const frostGuide = document.getElementById('frost-guide');
   const frostPct = document.getElementById('frost-pct');
   const btnFrostReveal = document.getElementById('btn-frost-reveal');
   const btnFrostReset = document.getElementById('btn-frost-reset');
@@ -313,231 +434,251 @@
   let frostCtx = null;
   let frostReady = false;
   let frostRevealed = false;
-  let isFrostScratching = false;
-  let frostSampleTick = 0;
+  let isScratching = false;
+  let lastScratchPt = null;
+  let scratchCounter = 0;
+  let unboxTimer = null;
 
-  function drawFrostLayer() {
+  function drawFrostGlass() {
     if (!frostCanvas || !frostBox) return;
     const rect = frostBox.getBoundingClientRect();
     const cw = Math.max(240, Math.floor(rect.width));
-    const ch = Math.max(130, Math.floor(rect.height));
+    const ch = Math.max(135, Math.floor(rect.height));
     frostCanvas.width = cw;
     frostCanvas.height = ch;
     frostCtx = frostCanvas.getContext('2d', { willReadFrequently: true });
 
+    // Frosted Ice Blue Crystal Texture
     const grad = frostCtx.createLinearGradient(0, 0, cw, ch);
-    grad.addColorStop(0, '#a8c4dc');
-    grad.addColorStop(0.35, '#dcebf7');
-    grad.addColorStop(0.65, '#9ab8d4');
-    grad.addColorStop(1, '#cde0f0');
+    grad.addColorStop(0, '#a6c7e2');
+    grad.addColorStop(0.32, '#dcecf9');
+    grad.addColorStop(0.68, '#9ec0dc');
+    grad.addColorStop(1, '#d2e6f6');
     frostCtx.globalCompositeOperation = 'source-over';
     frostCtx.fillStyle = grad;
     frostCtx.fillRect(0, 0, cw, ch);
 
-    // Frosty crystal sparkle lines
-    frostCtx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-    frostCtx.lineWidth = 1.5;
-    for (let x = -ch; x < cw + ch; x += 24) {
-      frostCtx.beginPath();
-      frostCtx.moveTo(x, 0);
-      frostCtx.lineTo(x + ch, ch);
-      frostCtx.stroke();
+    // Subtle Natural Frost Lines & Ice Crystals
+    frostCtx.strokeStyle = 'rgba(255, 255, 255, 0.36)';
+    frostCtx.lineWidth = 1.2;
+    for (let i = 0; i < 18; i++) {
+      const cx = (i * 53 + 24) % cw;
+      const cy = (i * 37 + 18) % ch;
+      for (let k = 0; k < 3; k++) {
+        const ang = (k * Math.PI) / 3 + i * 0.2;
+        frostCtx.beginPath();
+        frostCtx.moveTo(cx - Math.cos(ang) * 9, cy - Math.sin(ang) * 9);
+        frostCtx.lineTo(cx + Math.cos(ang) * 9, cy + Math.sin(ang) * 9);
+        frostCtx.stroke();
+      }
     }
 
-    frostCtx.fillStyle = '#233b54';
-    frostCtx.font = '600 14px "Be Vietnam Pro", sans-serif';
-    frostCtx.textAlign = 'center';
-    frostCtx.textBaseline = 'middle';
-    frostCtx.fillText('❄️ Cào lớp băng tuyết để mở điều ước bí mật ❄️', cw / 2, ch / 2 - 7);
-    frostCtx.font = '500 11.5px "Be Vietnam Pro", sans-serif';
-    frostCtx.fillStyle = 'rgba(35, 59, 84, 0.78)';
-    frostCtx.fillText('(Dùng chuột hoặc ngón tay chà nhẹ)', cw / 2, ch / 2 + 15);
-
     frostRevealed = false;
+    lastScratchPt = null;
     frostCanvas.classList.remove('is-revealed');
-    if (frostPct) frostPct.textContent = 'Đã cào: 0%';
+    if (frostGuide) frostGuide.classList.remove('is-hidden');
+    if (frostPct) frostPct.textContent = '0%';
     if (btnFrostReveal) btnFrostReveal.hidden = false;
     if (btnFrostReset) btnFrostReset.hidden = true;
   }
 
-  function revealFrost() {
+  function revealFrostCompletely() {
     if (frostRevealed || !frostCanvas) return;
     frostRevealed = true;
     frostCanvas.classList.add('is-revealed');
-    if (frostPct) frostPct.textContent = 'Đã mở khóa ✨';
+    if (frostGuide) frostGuide.classList.add('is-hidden');
+    if (frostPct) frostPct.textContent = '100%';
     if (btnFrostReveal) btnFrostReveal.hidden = true;
     if (btnFrostReset) btnFrostReset.hidden = false;
-    WFX.playChristmasChime();
-    WFX.burstSnowflakes(window.innerWidth / 2, window.innerHeight * 0.55, 42);
+    env.playChristmasChime();
   }
 
-  function scratchFrostAt(clientX, clientY) {
+  function scratchLineTo(clientX, clientY) {
     if (!frostCtx || !frostCanvas || frostRevealed) return;
     const rect = frostCanvas.getBoundingClientRect();
     const x = ((clientX - rect.left) / rect.width) * frostCanvas.width;
     const y = ((clientY - rect.top) / rect.height) * frostCanvas.height;
 
-    frostCtx.globalCompositeOperation = 'destination-out';
-    frostCtx.beginPath();
-    frostCtx.arc(x, y, 22, 0, Math.PI * 2);
-    frostCtx.fill();
+    if (frostGuide) frostGuide.classList.add('is-hidden');
 
-    frostSampleTick++;
-    if (frostSampleTick % 6 === 0) {
+    // Continuous smooth connected stroke (NO disconnected circles!)
+    frostCtx.globalCompositeOperation = 'destination-out';
+    frostCtx.lineCap = 'round';
+    frostCtx.lineJoin = 'round';
+    frostCtx.lineWidth = 36;
+    frostCtx.beginPath();
+    if (lastScratchPt) {
+      frostCtx.moveTo(lastScratchPt.x, lastScratchPt.y);
+      frostCtx.lineTo(x, y);
+    } else {
+      frostCtx.moveTo(x, y);
+      frostCtx.lineTo(x + 0.1, y + 0.1);
+    }
+    frostCtx.stroke();
+    lastScratchPt = { x, y };
+
+    scratchCounter++;
+    if (scratchCounter % 5 === 0) {
       const data = frostCtx.getImageData(0, 0, frostCanvas.width, frostCanvas.height).data;
-      let clear = 0;
-      let sampled = 0;
+      let cleared = 0, sampled = 0;
       for (let i = 3; i < data.length; i += 32) {
         sampled++;
-        if (data[i] < 128) clear++;
+        if (data[i] < 128) cleared++;
       }
-      const pct = Math.min(100, Math.round((clear / sampled) * 100));
-      if (frostPct) frostPct.textContent = `Đã cào: ${pct}%`;
-      if (pct >= 42) revealFrost();
+      const pct = Math.min(100, Math.round((cleared / sampled) * 100));
+      if (frostPct) frostPct.textContent = `${pct}%`;
+      if (pct >= 45) revealFrostCompletely();
     }
   }
 
   if (frostCanvas) {
     frostCanvas.addEventListener('pointerdown', (e) => {
-      isFrostScratching = true;
+      isScratching = true;
+      lastScratchPt = null;
       frostCanvas.setPointerCapture(e.pointerId);
-      scratchFrostAt(e.clientX, e.clientY);
+      scratchLineTo(e.clientX, e.clientY);
     });
     frostCanvas.addEventListener('pointermove', (e) => {
-      if (isFrostScratching) scratchFrostAt(e.clientX, e.clientY);
+      if (isScratching) scratchLineTo(e.clientX, e.clientY);
     });
-    const stopF = () => { isFrostScratching = false; };
-    frostCanvas.addEventListener('pointerup', stopF);
-    frostCanvas.addEventListener('pointercancel', stopF);
+    const endScr = () => { isScratching = false; lastScratchPt = null; };
+    frostCanvas.addEventListener('pointerup', endScr);
+    frostCanvas.addEventListener('pointercancel', endScr);
   }
 
-  if (btnFrostReveal) btnFrostReveal.addEventListener('click', revealFrost);
-  if (btnFrostReset) btnFrostReset.addEventListener('click', drawFrostLayer);
+  btnFrostReveal?.addEventListener('click', revealFrostCompletely);
+  btnFrostReset?.addEventListener('click', drawFrostGlass);
 
-  if (btnOpenLetter && letterModal) {
-    btnOpenLetter.addEventListener('click', () => {
-      letterModal.classList.add('is-open');
-      letterModal.setAttribute('aria-hidden', 'false');
-      WFX.playChristmasChime();
-      WFX.burstSnowflakes(window.innerWidth / 2, window.innerHeight * 0.45, 40);
-      if (!frostReady) {
-        frostReady = true;
-        setTimeout(drawFrostLayer, 80);
-      }
-    });
+  function openGiftAndLetter() {
+    if (!letterModal) return;
+    anyModalOpen = true;
+    clearTimeout(unboxTimer);
+    letterModal.classList.add('is-open');
+    letterModal.setAttribute('aria-hidden', 'false');
+    env.playChristmasChime();
+
+    // 1.15s Gift Unbox -> Envelope -> Ivory Letter choreography
+    if (unboxStage && letterSheet) {
+      letterSheet.hidden = true;
+      unboxStage.hidden = false;
+      unboxStage.classList.remove('is-opening');
+      void unboxStage.offsetWidth;
+      unboxStage.classList.add('is-opening');
+
+      unboxTimer = setTimeout(() => {
+        unboxStage.hidden = true;
+        letterSheet.hidden = false;
+        if (!frostReady) {
+          frostReady = true;
+          setTimeout(drawFrostGlass, 60);
+        }
+      }, 1100);
+    }
   }
 
   function closeLetterModal() {
     if (!letterModal) return;
+    clearTimeout(unboxTimer);
     letterModal.classList.remove('is-open');
     letterModal.setAttribute('aria-hidden', 'true');
+    anyModalOpen = false;
   }
 
-  if (btnCloseLetter) btnCloseLetter.addEventListener('click', closeLetterModal);
-  if (letterModal) {
-    letterModal.addEventListener('click', (e) => {
-      if (e.target === letterModal) closeLetterModal();
-    });
-  }
+  document.getElementById('btn-close-letter')?.addEventListener('click', closeLetterModal);
+  letterModal?.addEventListener('click', (e) => { if (e.target === letterModal) closeLetterModal(); });
 
   // =========================================================================
-  // 9. MODAL 3: SKY WISHES (PERSISTED IN LOCALSTORAGE)
+  // 9. MODAL 3: ĐIỀU ƯỚC CỦA BOO CUTE (PRESERVES EXISTING STORAGE KEY!)
   // =========================================================================
-  const STORAGE_KEY = 'noel_huong_giang_wishes_v1';
   const wishModal = document.getElementById('wish-modal');
-  const btnOpenWish = document.getElementById('btn-open-wish');
-  const btnCloseWish = document.getElementById('btn-close-wish');
   const wishForm = document.getElementById('wish-form');
   const wishInput = document.getElementById('wish-input');
   const skyWishesLayer = document.getElementById('sky-wishes-layer');
 
   function loadWishes() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(P.storageKey);
       return raw ? JSON.parse(raw) : [];
-    } catch {
-      return [];
-    }
+    } catch { return []; }
   }
 
   function saveWishes(list) {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(-10)));
-    } catch {}
+    try { localStorage.setItem(P.storageKey, JSON.stringify(list.slice(-12))); } catch {}
   }
 
-  function renderSkyWish(item) {
+  function renderWishStar(item, animateLaunch = false) {
     if (!skyWishesLayer) return;
-    const el = document.createElement('div');
-    el.className = 'sky-wish-star';
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'sky-wish-star' + (animateLaunch ? ' is-launching' : '');
     el.style.left = `${item.x}%`;
     el.style.top = `${item.y}%`;
-    el.style.animationDelay = `${(Math.random() * 2).toFixed(2)}s`;
     el.innerHTML = `<span>✦</span><span>${item.text}</span>`;
     el.addEventListener('click', () => {
-      WFX.playSparklePop();
-      showToast(`🌠 Điều ước đã gửi lên trời: "${item.text}"`);
+      env.playSoftSparkle();
+      showToast(`Điều ước của ${P.nickname}: "${item.text}"`);
     });
     skyWishesLayer.appendChild(el);
   }
 
-  // Restore saved wishes on load
-  loadWishes().forEach(renderSkyWish);
+  loadWishes().forEach((w) => renderWishStar(w, false));
+
+  function openWishModal() {
+    if (!wishModal) return;
+    anyModalOpen = true;
+    scene.setCameraFocusSky(true);
+    wishModal.classList.add('is-open');
+    wishModal.setAttribute('aria-hidden', 'false');
+    setTimeout(() => wishInput?.focus(), 140);
+  }
 
   function closeWishModal() {
     if (!wishModal) return;
     wishModal.classList.remove('is-open');
     wishModal.setAttribute('aria-hidden', 'true');
+    scene.setCameraFocusSky(false);
+    anyModalOpen = false;
   }
 
-  if (btnOpenWish && wishModal) {
-    btnOpenWish.addEventListener('click', () => {
-      wishModal.classList.add('is-open');
-      wishModal.setAttribute('aria-hidden', 'false');
-      setTimeout(() => wishInput && wishInput.focus(), 120);
-    });
-  }
-  if (btnCloseWish) btnCloseWish.addEventListener('click', closeWishModal);
-  if (wishModal) {
-    wishModal.addEventListener('click', (e) => {
-      if (e.target === wishModal) closeWishModal();
-    });
-  }
+  document.getElementById('btn-close-wish')?.addEventListener('click', closeWishModal);
+  wishModal?.addEventListener('click', (e) => { if (e.target === wishModal) closeWishModal(); });
 
-  if (wishForm && wishInput) {
-    wishForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const text = wishInput.value.trim();
-      if (!text) return;
+  wishForm?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = wishInput.value.trim();
+    if (!text) return;
 
-      // Pick a side of the sky so it doesn't cover the center tree
-      const side = Math.random() > 0.5 ? (6 + Math.random() * 20) : (70 + Math.random() * 18);
-      const item = {
-        text,
-        x: Math.round(side),
-        y: Math.round(16 + Math.random() * 52)
-      };
+    const onLeft = Math.random() > 0.5;
+    const item = {
+      text,
+      x: Math.round(onLeft ? 5 + Math.random() * 19 : 68 + Math.random() * 18),
+      y: Math.round(14 + Math.random() * 42)
+    };
+    const all = loadWishes();
+    all.push(item);
+    saveWishes(all);
+    renderWishStar(item, true);
 
-      const all = loadWishes();
-      all.push(item);
-      saveWishes(all);
-      renderSkyWish(item);
+    wishInput.value = '';
+    closeWishModal();
+    env.playChristmasChime();
+    env.spawnBurst(window.innerWidth / 2, window.innerHeight * 0.25, 36);
+    showToast(`Điều ước của ${P.nickname} đã bay lên bầu trời đêm!`);
+  });
 
-      wishInput.value = '';
-      closeWishModal();
-      WFX.playChristmasChime();
-      WFX.burstSnowflakes(window.innerWidth / 2, window.innerHeight * 0.3, 45);
-      showToast('🌠 Điều ước của cậu đã hóa thành ngôi sao sáng trên bầu trời Noel!');
-    });
-  }
-
-  // Global ESC key closes all modals
+  // =========================================================================
+  // 10. GLOBAL KEYBOARD SHORTCUTS
+  // =========================================================================
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      closeFullPhoto();
       closeSnowglobe();
       closeLetterModal();
       closeWishModal();
-    } else if (globeModal && globeModal.classList.contains('is-open')) {
+      closeDrawer();
+      return;
+    }
+    if (globeModal && globeModal.classList.contains('is-open') && !fullModal.classList.contains('is-open')) {
       if (e.key === 'ArrowRight') openSnowglobe(activeGlobeIdx + 1);
       else if (e.key === 'ArrowLeft') openSnowglobe(activeGlobeIdx - 1);
     }

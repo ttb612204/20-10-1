@@ -1,0 +1,1060 @@
+/**
+ * ENCHANTED CHRISTMAS NIGHT — 8-LAYER SNOW FOREST, 3-LAYER SNOW, SANTA & AUDIO
+ * Layers:
+ *  1. Midnight Sky, Twinkling Stars, Faint Nebula & Rare Shooting Stars
+ *  2. Natural Textured Moon with Soft Lunar Halo (Off-center)
+ *  3. Drifting Thin Backlit Night Clouds & Horizon Mist
+ *  4. 3-Tier Organic Distant Snow Mountains with Atmospheric Perspective
+ *  5. Asymmetric Multi-Depth Snow Pine Forest (Left & Right)
+ *  6. Distant Cozy Christmas Cabin with Warm Glowing Window & Chimney Smoke
+ *  7. Sculpted Contoured Snow Ground with Warm Tree Light Reflection
+ *  8. Soft Foreground Pine Fronds & Depth-of-Field Snowflakes
+ * + Vector Artistic Santa & Reindeer Sleigh + Parachute Gift + Web Audio SFX/Analyser
+ */
+
+(function () {
+  'use strict';
+
+  // Deterministic PRNG so mountains & forest look organic and never flicker on resize
+  function mulberry32(seed) {
+    return function () {
+      let t = (seed += 0x6d2b79f5);
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  class EnchantedEnvironment {
+    constructor() {
+      this.quality = window.ENCHANTED_CONFIG ? window.ENCHANTED_CONFIG.detectInitialQuality() : 'high';
+      this.reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      this.width = window.innerWidth;
+      this.height = window.innerHeight;
+      this.paletteId = 'champagne';
+
+      // Offscreen cache for static landscape layers (sky + moon + mountains + forest + cabin + snow ground)
+      this.cacheCanvas = document.createElement('canvas');
+      this.cacheCtx = this.cacheCanvas.getContext('2d');
+      this.cacheDirty = true;
+
+      // Dynamic animated elements
+      this.stars = [];
+      this.clouds = [];
+      this.shootingStar = null;
+      this.nextShootTime = 7 + Math.random() * 7;
+      this.smokePuffs = [];
+      this.cabinPos = { x: 0, y: 0, scale: 1 };
+
+      // 3-Layer Snowflakes
+      this.snowFar = [];
+      this.snowMid = [];
+      this.snowNear = [];
+      this.windTarget = 0.22;
+      this.windCurrent = 0.22;
+
+      // Golden bursts
+      this.bursts = [];
+
+      // Artistic Vector Santa Sleigh & Dropping Parachute Gift
+      this.santa = { active: false, progress: 0, wake: [] };
+      this.droppingGift = null; // { x, y, vx, vy, state: 'falling'|'landed', timer, alpha, onCatch }
+
+      // Web Audio API
+      this.audioCtx = null;
+      this.analyser = null;
+      this.audioData = null;
+      this.audioConnected = false;
+      this.sfxEnabled = true;
+
+      this.initStarsAndClouds();
+      this.initSnow();
+    }
+
+    setQuality(level) {
+      if (level !== 'high' && level !== 'medium' && level !== 'low') return;
+      this.quality = level;
+      this.initSnow();
+      this.cacheDirty = true;
+    }
+
+    setReducedMotion(val) {
+      this.reducedMotion = Boolean(val);
+    }
+
+    resize(w, h) {
+      this.width = w;
+      this.height = h;
+      this.cacheDirty = true;
+      this.initSnow();
+    }
+
+    setPalette(paletteId) {
+      if (this.paletteId !== paletteId) {
+        this.paletteId = paletteId;
+        this.cacheDirty = true;
+      }
+    }
+
+    setWindFromPointer(clientX) {
+      this.windTarget = ((clientX / Math.max(1, this.width)) - 0.5) * 1.4;
+    }
+
+    initStarsAndClouds() {
+      const rand = mulberry32(24122026);
+      this.stars = [];
+      for (let i = 0; i < 120; i++) {
+        this.stars.push({
+          xf: rand(),
+          yf: rand() * 0.62,
+          r: 0.5 + rand() * 1.5,
+          phase: rand() * Math.PI * 2,
+          speed: 0.8 + rand() * 2.1,
+          hasCross: i < 16
+        });
+      }
+
+      this.clouds = [];
+      for (let i = 0; i < 5; i++) {
+        this.clouds.push({
+          xf: rand(),
+          yf: 0.1 + rand() * 0.26,
+          wf: 0.24 + rand() * 0.22,
+          hf: 0.045 + rand() * 0.035,
+          speed: 0.0025 + rand() * 0.003,
+          alpha: 0.045 + rand() * 0.045
+        });
+      }
+    }
+
+    initSnow() {
+      const mult = this.quality === 'high' ? 1 : this.quality === 'medium' ? 0.65 : 0.35;
+      const w = this.width;
+      const h = this.height;
+
+      const farCount = Math.round(52 * mult);
+      const midCount = Math.round(44 * mult);
+      const nearCount = Math.round(10 * mult);
+
+      this.snowFar = [];
+      for (let i = 0; i < farCount; i++) {
+        this.snowFar.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          r: 0.8 + Math.random() * 0.9,
+          vy: 14 + Math.random() * 14,
+          phase: Math.random() * Math.PI * 2,
+          alpha: 0.22 + Math.random() * 0.22
+        });
+      }
+
+      this.snowMid = [];
+      for (let i = 0; i < midCount; i++) {
+        this.snowMid.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          r: 1.8 + Math.random() * 1.8,
+          vy: 30 + Math.random() * 26,
+          phase: Math.random() * Math.PI * 2,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 1.2,
+          isCrystal: i % 4 === 0, // 25% are true 6-point crystalline snowflakes
+          alpha: 0.48 + Math.random() * 0.32
+        });
+      }
+
+      this.snowNear = [];
+      for (let i = 0; i < nearCount; i++) {
+        const onLeft = i % 2 === 0;
+        this.snowNear.push({
+          x: onLeft ? Math.random() * w * 0.24 : w * (0.76 + Math.random() * 0.24),
+          y: Math.random() * h,
+          r: 4.5 + Math.random() * 4.2,
+          vy: 56 + Math.random() * 34,
+          phase: Math.random() * Math.PI * 2,
+          alpha: 0.16 + Math.random() * 0.16
+        });
+      }
+    }
+
+    // =========================================================================
+    // STATIC 8-LAYER LANDSCAPE BUILDER (REUSABLE FOR LIVE & PNG EXPORT)
+    // =========================================================================
+    renderStaticLandscape(ctx, w, h, pal) {
+      const rand = mulberry32(88421);
+      const isMobile = w < 640;
+
+      // LAYER 1 — NIGHT SKY GRADIENT & HORIZON GLOW
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.85);
+      skyGrad.addColorStop(0, pal.skyTop);
+      skyGrad.addColorStop(0.45, pal.skyMid);
+      skyGrad.addColorStop(0.76, pal.skyLow);
+      skyGrad.addColorStop(1, pal.horizon);
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Faint Atmospheric Aurora / Stardust Glow
+      const a1 = ctx.createRadialGradient(w * 0.28, h * 0.24, 20, w * 0.28, h * 0.24, w * 0.52);
+      a1.addColorStop(0, pal.aurora1);
+      a1.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = a1;
+      ctx.fillRect(0, 0, w, h);
+
+      const a2 = ctx.createRadialGradient(w * 0.72, h * 0.28, 20, w * 0.72, h * 0.28, w * 0.48);
+      a2.addColorStop(0, pal.aurora2);
+      a2.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = a2;
+      ctx.fillRect(0, 0, w, h);
+
+      // LAYER 2 — NATURAL TEXTURED MOON (OFF-CENTER UPPER RIGHT)
+      const moonX = w * (isMobile ? 0.83 : 0.81);
+      const moonY = h * (isMobile ? 0.14 : 0.16);
+      const moonR = Math.max(18, Math.min(34, Math.min(w, h) * 0.042));
+
+      const moonHalo = ctx.createRadialGradient(moonX, moonY, moonR * 0.5, moonX, moonY, moonR * 4.2);
+      moonHalo.addColorStop(0, 'rgba(247, 240, 226, 0.28)');
+      moonHalo.addColorStop(0.35, 'rgba(174, 220, 255, 0.10)');
+      moonHalo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = moonHalo;
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, moonR * 4.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+      ctx.clip();
+      const moonGrad = ctx.createRadialGradient(moonX - moonR * 0.28, moonY - moonR * 0.28, moonR * 0.1, moonX, moonY, moonR);
+      moonGrad.addColorStop(0, '#fffdf7');
+      moonGrad.addColorStop(0.65, '#ece5d5');
+      moonGrad.addColorStop(1, '#c3cbd6');
+      ctx.fillStyle = moonGrad;
+      ctx.fillRect(moonX - moonR, moonY - moonR, moonR * 2, moonR * 2);
+
+      // Subtle moon craters
+      const craters = [
+        { dx: -0.25, dy: -0.1, r: 0.22 },
+        { dx: 0.22, dy: 0.18, r: 0.28 },
+        { dx: -0.05, dy: 0.34, r: 0.16 },
+        { dx: 0.3, dy: -0.24, r: 0.14 }
+      ];
+      ctx.fillStyle = 'rgba(110, 128, 152, 0.14)';
+      craters.forEach((c) => {
+        ctx.beginPath();
+        ctx.arc(moonX + c.dx * moonR, moonY + c.dy * moonR, c.r * moonR, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.restore();
+
+      // LAYER 4 — 3-TIER ORGANIC DISTANT SNOW MOUNTAINS (MULTI-OCTAVE RIDGELINES)
+      const drawMountainRange = (baseY, amp, freq, color, snowAlpha, seedOffset) => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        const steps = 64;
+        const pts = [];
+        for (let i = 0; i <= steps; i++) {
+          const x = (i / steps) * w;
+          const nx = (i / steps) * freq + seedOffset;
+          const ridge =
+            Math.sin(nx * 2.1) * 0.5 +
+            Math.sin(nx * 4.7 + 1.3) * 0.28 +
+            Math.cos(nx * 9.3 + 2.7) * 0.14 +
+            Math.sin(nx * 15.1) * 0.08;
+          // Dip slightly near center so the main Christmas tree owns the skyline
+          const centerDip = 1 - 0.36 * Math.exp(-Math.pow((i / steps - 0.5) * 3.4, 2));
+          const y = baseY - (ridge * 0.5 + 0.5) * amp * centerDip;
+          pts.push({ x, y });
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+
+        // Subtle moonlit snow ridge highlight along upper peaks
+        if (snowAlpha > 0) {
+          ctx.beginPath();
+          pts.forEach((pt, idx) => {
+            if (idx === 0) ctx.moveTo(pt.x, pt.y);
+            else ctx.lineTo(pt.x, pt.y);
+          });
+          ctx.strokeStyle = `rgba(218, 234, 252, ${snowAlpha})`;
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        }
+        ctx.restore();
+      };
+
+      drawMountainRange(h * 0.77, h * 0.19, 2.6, pal.mountainFar, 0.10, 0.4);
+      drawMountainRange(h * 0.80, h * 0.14, 3.2, pal.mountainMid, 0.15, 2.2);
+      drawMountainRange(h * 0.83, h * 0.09, 3.9, pal.mountainNear, 0.18, 4.5);
+
+      // Soft valley mist separating mountains from pine forest
+      const mist = ctx.createLinearGradient(0, h * 0.68, 0, h * 0.86);
+      mist.addColorStop(0, 'rgba(174, 210, 245, 0)');
+      mist.addColorStop(0.55, 'rgba(174, 210, 245, 0.075)');
+      mist.addColorStop(1, 'rgba(10, 22, 38, 0)');
+      ctx.fillStyle = mist;
+      ctx.fillRect(0, h * 0.68, w, h * 0.18);
+
+      // LAYER 5 — ASYMMETRIC MULTI-DEPTH SNOW PINE FOREST (FLANKING LEFT & RIGHT)
+      const drawBgPine = (px, py, ph, pw, col, snowAmt, hasWarmDots) => {
+        ctx.save();
+        const tiers = 5;
+        for (let t = 0; t < tiers; t++) {
+          const yTop = py - ph + (t / tiers) * ph * 0.74;
+          const yBot = py - ph + ((t + 1.55) / (tiers + 0.55)) * ph;
+          const hw = pw * (0.28 + (t / (tiers - 1)) * 0.72) * 0.5;
+
+          ctx.beginPath();
+          ctx.moveTo(px, yTop);
+          ctx.quadraticCurveTo(px + hw * 0.6, yBot - 6, px + hw, yBot);
+          ctx.quadraticCurveTo(px, yBot + 4, px - hw, yBot);
+          ctx.quadraticCurveTo(px - hw * 0.6, yBot - 6, px, yTop);
+          ctx.closePath();
+          ctx.fillStyle = col;
+          ctx.fill();
+
+          if (snowAmt > 0) {
+            ctx.beginPath();
+            ctx.moveTo(px, yTop);
+            ctx.quadraticCurveTo(px + hw * 0.45, yTop + (yBot - yTop) * 0.35, px + hw * 0.75, yTop + (yBot - yTop) * 0.48);
+            ctx.quadraticCurveTo(px, yTop + (yBot - yTop) * 0.58, px - hw * 0.75, yTop + (yBot - yTop) * 0.48);
+            ctx.quadraticCurveTo(px - hw * 0.45, yTop + (yBot - yTop) * 0.35, px, yTop);
+            ctx.closePath();
+            ctx.fillStyle = `rgba(225, 238, 252, ${snowAmt})`;
+            ctx.fill();
+          }
+        }
+
+        if (hasWarmDots) {
+          ctx.fillStyle = 'rgba(243, 214, 155, 0.72)';
+          for (let d = 0; d < 3; d++) {
+            const dx = px + (rand() - 0.5) * pw * 0.42;
+            const dy = py - ph * (0.25 + rand() * 0.48);
+            ctx.beginPath();
+            ctx.arc(dx, dy, 1.3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+      };
+
+      // Far hazy pine line across sides
+      const farTrees = [0.03, 0.08, 0.14, 0.2, 0.26, 0.73, 0.79, 0.85, 0.91, 0.97];
+      farTrees.forEach((xf, i) => {
+        const th = h * (0.11 + rand() * 0.06);
+        drawBgPine(xf * w, h * 0.84, th, th * 0.52, pal.mountainNear, 0.12, false);
+      });
+
+      // LAYER 6 — DISTANT COZY CHRISTMAS CABIN (TUCKED BEHIND RIGHT PINE TREES)
+      const cabScale = isMobile ? 0.62 : 0.95;
+      const cabX = w * (isMobile ? 0.79 : 0.76);
+      const cabY = h * 0.845;
+      this.cabinPos = { x: cabX + 16 * cabScale, y: cabY - 38 * cabScale, scale: cabScale };
+
+      ctx.save();
+      ctx.translate(cabX, cabY);
+      ctx.scale(cabScale, cabScale);
+
+      // Cabin warm ambient spill onto nearby snow
+      const cabGlow = ctx.createRadialGradient(0, -10, 4, 0, -4, 52);
+      cabGlow.addColorStop(0, 'rgba(243, 198, 118, 0.22)');
+      cabGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = cabGlow;
+      ctx.beginPath();
+      ctx.arc(0, -4, 52, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Chimney
+      ctx.fillStyle = '#1b1d28';
+      ctx.fillRect(11, -38, 7, 16);
+
+      // Wooden cabin body
+      ctx.fillStyle = '#1d1616';
+      ctx.fillRect(-24, -22, 48, 22);
+
+      // Pitched roof + snow cap
+      ctx.beginPath();
+      ctx.moveTo(-29, -20);
+      ctx.lineTo(0, -41);
+      ctx.lineTo(29, -20);
+      ctx.closePath();
+      ctx.fillStyle = '#241c1d';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(-29, -20);
+      ctx.lineTo(0, -42);
+      ctx.lineTo(29, -20);
+      ctx.lineTo(24, -18);
+      ctx.lineTo(0, -36);
+      ctx.lineTo(-24, -18);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(232, 242, 255, 0.78)';
+      ctx.fill();
+
+      // Warm Glowing Windows (2 tiny panes)
+      ctx.fillStyle = '#f5cb78';
+      ctx.shadowColor = '#f5cb78';
+      ctx.shadowBlur = 12;
+      ctx.fillRect(-14, -14, 9, 8);
+      ctx.fillRect(5, -14, 9, 8);
+      ctx.restore();
+
+      // Closer asymmetric snow pines framing left & right (leaving center wide open)
+      const nearTrees = [
+        { xf: 0.02, hf: 0.25, wf: 0.56, dots: true },
+        { xf: 0.09, hf: 0.21, wf: 0.54, dots: false },
+        { xf: 0.16, hf: 0.16, wf: 0.52, dots: true },
+        { xf: 0.84, hf: 0.17, wf: 0.52, dots: false },
+        { xf: 0.91, hf: 0.22, wf: 0.55, dots: true },
+        { xf: 0.98, hf: 0.26, wf: 0.56, dots: false }
+      ];
+      nearTrees.forEach((tr) => {
+        const th = h * tr.hf * (isMobile ? 0.76 : 1);
+        drawBgPine(tr.xf * w, h * 0.87, th, th * tr.wf, pal.forestDark, 0.22, tr.dots);
+      });
+
+      // LAYER 7 — SCULPTED CONTOURED SNOW GROUND (ORGANIC SNOWDRIFTS, NO FLAT ELLIPSE)
+      // Back snow hill
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.855);
+      ctx.bezierCurveTo(w * 0.25, h * 0.82, w * 0.45, h * 0.845, w * 0.65, h * 0.83);
+      ctx.bezierCurveTo(w * 0.82, h * 0.818, w * 0.92, h * 0.84, w, h * 0.835);
+      ctx.lineTo(w, h);
+      ctx.lineTo(0, h);
+      ctx.closePath();
+      const hillBack = ctx.createLinearGradient(0, h * 0.82, 0, h);
+      hillBack.addColorStop(0, '#223650');
+      hillBack.addColorStop(0.5, '#152438');
+      hillBack.addColorStop(1, '#0b1422');
+      ctx.fillStyle = hillBack;
+      ctx.fill();
+
+      // Main foreground snowdrift
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.87);
+      ctx.bezierCurveTo(w * 0.22, h * 0.845, w * 0.36, h * 0.88, w * 0.5, h * 0.868);
+      ctx.bezierCurveTo(w * 0.66, h * 0.855, w * 0.82, h * 0.885, w, h * 0.86);
+      ctx.lineTo(w, h);
+      ctx.lineTo(0, h);
+      ctx.closePath();
+      const hillFront = ctx.createLinearGradient(0, h * 0.85, 0, h);
+      hillFront.addColorStop(0, '#304968');
+      hillFront.addColorStop(0.35, '#1b2d45');
+      hillFront.addColorStop(1, '#0a121f');
+      ctx.fillStyle = hillFront;
+      ctx.fill();
+
+      // Soft lunar highlight along snowdrift crest
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.87);
+      ctx.bezierCurveTo(w * 0.22, h * 0.845, w * 0.36, h * 0.88, w * 0.5, h * 0.868);
+      ctx.bezierCurveTo(w * 0.66, h * 0.855, w * 0.82, h * 0.885, w, h * 0.86);
+      ctx.strokeStyle = 'rgba(220, 236, 255, 0.24)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ensureCache(pal) {
+      if (this.width <= 0 || this.height <= 0) return false;
+      if (!this.cacheDirty && this.cacheCanvas.width === this.width && this.cacheCanvas.height === this.height) {
+        return true;
+      }
+      this.cacheCanvas.width = this.width;
+      this.cacheCanvas.height = this.height;
+      this.renderStaticLandscape(this.cacheCtx, this.width, this.height, pal);
+      this.cacheDirty = false;
+      return true;
+    }
+
+    // =========================================================================
+    // LIVE BACKGROUND RENDER (CACHE + STARS + CLOUDS + SMOKE + SANTA + FAR SNOW)
+    // =========================================================================
+    renderBackground(ctx, w, h, dt, time, pal, illumination, mode) {
+      if (w <= 0 || h <= 0) return;
+      if (!this.ensureCache(pal)) return;
+      ctx.drawImage(this.cacheCanvas, 0, 0, w, h);
+
+      // In Galaxy mode, deepen cosmic blue-violet atmosphere softly
+      if (mode === 'galaxy') {
+        ctx.save();
+        ctx.fillStyle = 'rgba(7, 10, 26, 0.52)';
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+      }
+
+      // 1. Twinkling Independent Stars
+      for (let i = 0; i < this.stars.length; i++) {
+        const s = this.stars[i];
+        const tw = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(time * s.speed + s.phase));
+        const sx = s.xf * w;
+        const sy = s.yf * h;
+        ctx.fillStyle = `rgba(247, 244, 236, ${(tw * 0.85).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (s.hasCross && this.quality !== 'low' && tw > 0.72) {
+          ctx.strokeStyle = `rgba(247, 244, 236, ${((tw - 0.5) * 0.45).toFixed(2)})`;
+          ctx.lineWidth = 0.7;
+          const arm = s.r * 3.2;
+          ctx.beginPath();
+          ctx.moveTo(sx - arm, sy);
+          ctx.lineTo(sx + arm, sy);
+          ctx.moveTo(sx, sy - arm);
+          ctx.lineTo(sx, sy + arm);
+          ctx.stroke();
+        }
+      }
+
+      // 2. Rare Graceful Shooting Star (Never frequent)
+      if (!this.reducedMotion && this.quality !== 'low') {
+        this.nextShootTime -= dt;
+        if (this.nextShootTime <= 0 && !this.shootingStar) {
+          this.shootingStar = {
+            x: w * (0.15 + Math.random() * 0.55),
+            y: h * (0.06 + Math.random() * 0.2),
+            vx: 380 + Math.random() * 140,
+            vy: 140 + Math.random() * 80,
+            life: 0,
+            maxLife: 0.85
+          };
+          this.nextShootTime = 11 + Math.random() * 11;
+        }
+        if (this.shootingStar) {
+          const st = this.shootingStar;
+          st.life += dt;
+          st.x += st.vx * dt;
+          st.y += st.vy * dt;
+          const alpha = Math.sin((st.life / st.maxLife) * Math.PI);
+          if (st.life >= st.maxLife) {
+            this.shootingStar = null;
+          } else {
+            ctx.save();
+            const tailX = st.x - st.vx * 0.14;
+            const tailY = st.y - st.vy * 0.14;
+            const grad = ctx.createLinearGradient(st.x, st.y, tailX, tailY);
+            grad.addColorStop(0, `rgba(255, 250, 235, ${alpha.toFixed(2)})`);
+            grad.addColorStop(1, 'rgba(255, 250, 235, 0)');
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(st.x, st.y);
+            ctx.lineTo(tailX, tailY);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+      }
+
+      // 3. Thin Drifting Night Clouds (Layer 3)
+      if (this.quality !== 'low') {
+        for (let i = 0; i < this.clouds.length; i++) {
+          const c = this.clouds[i];
+          if (!this.reducedMotion) {
+            c.xf += c.speed * dt;
+            if (c.xf > 1.25) c.xf = -0.25;
+          }
+          const cx = c.xf * w;
+          const cy = c.yf * h;
+          const cw = c.wf * w;
+          const ch = c.hf * h;
+          const cg = ctx.createRadialGradient(cx, cy, cw * 0.08, cx, cy, cw * 0.55);
+          cg.addColorStop(0, `rgba(186, 210, 238, ${c.alpha})`);
+          cg.addColorStop(1, 'rgba(186, 210, 238, 0)');
+          ctx.fillStyle = cg;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, cw * 0.55, ch, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 4. Gentle Chimney Smoke from Distant Cabin
+      if (!this.reducedMotion && this.quality !== 'low' && mode !== 'galaxy') {
+        if (Math.random() < dt * 2.2) {
+          this.smokePuffs.push({
+            x: this.cabinPos.x,
+            y: this.cabinPos.y,
+            r: 2.5 * this.cabinPos.scale,
+            alpha: 0.22,
+            vy: -14 - Math.random() * 6
+          });
+        }
+        this.smokePuffs = this.smokePuffs.filter((p) => {
+          p.y += p.vy * dt;
+          p.x += (6 + this.windCurrent * 6) * dt;
+          p.r += 4.5 * dt;
+          p.alpha -= 0.065 * dt;
+          if (p.alpha <= 0) return false;
+          ctx.fillStyle = `rgba(210, 224, 240, ${p.alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+          return true;
+        });
+      }
+
+      // 5. Warm Tree Light Reflection on the Snow Ground (scales with illumination!)
+      if (illumination > 0.02 && mode !== 'galaxy') {
+        ctx.save();
+        const refl = ctx.createRadialGradient(w / 2, h * 0.87, 10, w / 2, h * 0.88, Math.min(w * 0.38, 280));
+        refl.addColorStop(0, pal.glow);
+        refl.addColorStop(0.55, 'rgba(229, 192, 120, 0.08)');
+        refl.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.globalAlpha = illumination * 0.55;
+        ctx.fillStyle = refl;
+        ctx.beginPath();
+        ctx.ellipse(w / 2, h * 0.88, Math.min(w * 0.38, 280), 34, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 6. Artistic Vector Santa & Reindeer Sleigh Flying Behind the Tree
+      this.updateAndDrawSanta(ctx, w, h, dt, time, pal);
+
+      // 7. Far Snow Layer (Behind Tree)
+      this.windCurrent += (this.windTarget - this.windCurrent) * Math.min(1, dt * 2.5);
+      const speedMult = this.reducedMotion ? 0.25 : 1;
+      for (let i = 0; i < this.snowFar.length; i++) {
+        const f = this.snowFar[i];
+        f.y += f.vy * dt * speedMult;
+        f.x += (this.windCurrent * 10 + Math.sin(time + f.phase) * 5) * dt * speedMult;
+        if (f.y > h + 6) { f.y = -6; f.x = Math.random() * w; }
+        if (f.x > w + 6) f.x = -6;
+        if (f.x < -6) f.x = w + 6;
+
+        ctx.fillStyle = `rgba(244, 248, 255, ${f.alpha})`;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // =========================================================================
+    // FOREGROUND LAYER (MID/NEAR 6-POINT SNOW + PINE CORNERS + PARACHUTE GIFT)
+    // =========================================================================
+    drawSixPointSnowflake(ctx, x, y, r, rot, alpha) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.strokeStyle = `rgba(244, 248, 255, ${alpha.toFixed(2)})`;
+      ctx.lineWidth = Math.max(0.7, r * 0.22);
+      ctx.lineCap = 'round';
+      for (let k = 0; k < 3; k++) {
+        ctx.rotate(Math.PI / 3);
+        ctx.beginPath();
+        ctx.moveTo(-r, 0);
+        ctx.lineTo(r, 0);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    renderForeground(ctx, w, h, dt, time, pal) {
+      const speedMult = this.reducedMotion ? 0.25 : 1;
+
+      // Midground Snowflakes (softly dimmed right over center reading corridor)
+      for (let i = 0; i < this.snowMid.length; i++) {
+        const f = this.snowMid[i];
+        f.y += f.vy * dt * speedMult;
+        f.x += (this.windCurrent * 22 + Math.sin(time * 1.4 + f.phase) * 14) * dt * speedMult;
+        f.rot += f.vRot * dt * speedMult;
+        if (f.y > h + 10) { f.y = -10; f.x = Math.random() * w; }
+        if (f.x > w + 10) f.x = -10;
+        if (f.x < -10) f.x = w + 10;
+
+        const centerDist = Math.abs(f.x - w / 2) / (w * 0.26);
+        const mask = centerDist < 1 ? 0.45 + 0.55 * centerDist : 1;
+        const a = f.alpha * mask;
+
+        if (f.isCrystal && this.quality !== 'low') {
+          this.drawSixPointSnowflake(ctx, f.x, f.y, f.r * 1.35, f.rot, a);
+        } else {
+          ctx.fillStyle = `rgba(244, 248, 255, ${a.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Near-Camera Depth-of-Field Bokeh Flakes (edges only)
+      if (this.quality !== 'low') {
+        for (let i = 0; i < this.snowNear.length; i++) {
+          const f = this.snowNear[i];
+          f.y += f.vy * dt * speedMult;
+          f.x += (this.windCurrent * 32 + Math.sin(time * 1.1 + f.phase) * 18) * dt * speedMult;
+          if (f.y > h + 16) {
+            f.y = -16;
+            f.x = i % 2 === 0 ? Math.random() * w * 0.22 : w * (0.78 + Math.random() * 0.22);
+          }
+          const g = ctx.createRadialGradient(f.x, f.y, 0.5, f.x, f.y, f.r);
+          g.addColorStop(0, `rgba(244, 248, 255, ${f.alpha})`);
+          g.addColorStop(1, 'rgba(244, 248, 255, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Subtle Golden Sparkle Bursts
+      this.bursts = this.bursts.filter((b) => {
+        b.vx *= 0.96;
+        b.vy = b.vy * 0.96 + 32 * dt;
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.alpha -= b.decay * dt;
+        if (b.alpha <= 0) return false;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, b.alpha);
+        ctx.fillStyle = b.color;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        return true;
+      });
+
+      // Dropping Parachute Gift from Santa (if active)
+      this.updateAndDrawDroppingGift(ctx, w, h, dt, time, pal);
+    }
+
+    // =========================================================================
+    // ARTISTIC VECTOR SANTA SLEIGH & GALLOPING REINDEER (NO EMOJIS!)
+    // =========================================================================
+    triggerSanta(onCatch) {
+      if (this.santa.active) return false;
+      this.santa = { active: true, progress: 0, wake: [], dropped: false, onCatch };
+      this.playChristmasChime();
+      return true;
+    }
+
+    drawReindeer(ctx, x, y, scale, phase) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      const legA = Math.sin(phase) * 5;
+      const legB = Math.cos(phase) * 5;
+
+      // Body
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 10, 4.5, -0.08, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Neck & Head
+      ctx.beginPath();
+      ctx.moveTo(7, -2);
+      ctx.lineTo(13, -10);
+      ctx.lineTo(19, -9);
+      ctx.lineTo(15, -5);
+      ctx.lineTo(10, 1);
+      ctx.closePath();
+      ctx.fill();
+
+      // Antlers
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(13, -10);
+      ctx.lineTo(11, -17);
+      ctx.moveTo(12, -13);
+      ctx.lineTo(15, -16);
+      ctx.stroke();
+
+      // Animated Galloping Legs
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(6, 2);
+      ctx.lineTo(10 + legA, 11);
+      ctx.moveTo(4, 2);
+      ctx.lineTo(5 - legB, 11);
+      ctx.moveTo(-6, 2);
+      ctx.lineTo(-10 - legA, 11);
+      ctx.moveTo(-4, 2);
+      ctx.lineTo(-4 + legB, 10);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    updateAndDrawSanta(ctx, w, h, dt, time, pal) {
+      if (!this.santa.active) return;
+      this.santa.progress += dt / 7.5; // 7.5s smooth arc across sky
+
+      const p = this.santa.progress;
+      if (p >= 1.15) {
+        this.santa.active = false;
+        return;
+      }
+
+      const sx = -180 + p * (w + 360);
+      const sy = h * 0.22 - Math.sin(p * Math.PI) * (h * 0.11);
+      const scale = w < 640 ? 0.62 : 0.85;
+
+      // Spawn golden stardust wake behind sleigh
+      if (Math.random() < 0.7) {
+        this.santa.wake.push({
+          x: sx - 26 * scale,
+          y: sy + (Math.random() - 0.5) * 10,
+          r: 1.2 + Math.random() * 1.8,
+          alpha: 0.85
+        });
+      }
+
+      // Drop parachute gift near 42% across the sky
+      if (!this.santa.dropped && p > 0.42) {
+        this.santa.dropped = true;
+        this.droppingGift = {
+          x: Math.max(w * 0.22, Math.min(w * 0.78, sx)),
+          y: sy + 16,
+          vx: 10,
+          vy: 48,
+          state: 'falling',
+          landTimer: 7.5,
+          alpha: 1,
+          onCatch: this.santa.onCatch
+        };
+      }
+
+      // Draw Stardust Wake
+      this.santa.wake = this.santa.wake.filter((pt) => {
+        pt.alpha -= dt * 0.9;
+        pt.y += 8 * dt;
+        if (pt.alpha <= 0) return false;
+        ctx.fillStyle = `rgba(243, 214, 155, ${pt.alpha.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+        ctx.fill();
+        return true;
+      });
+
+      // Draw Silhouette Sleigh + Reindeer Team
+      ctx.save();
+      ctx.fillStyle = '#f3d69b';
+      ctx.strokeStyle = '#f3d69b';
+      ctx.shadowColor = pal.glow;
+      ctx.shadowBlur = 12;
+
+      // Sleigh Runners & Body
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.scale(scale, scale);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-26, 8);
+      ctx.quadraticCurveTo(0, 11, 22, 8);
+      ctx.quadraticCurveTo(28, 7, 30, 1);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(-22, 6);
+      ctx.lineTo(-24, -8);
+      ctx.quadraticCurveTo(-12, -4, 4, -4);
+      ctx.quadraticCurveTo(16, -4, 22, -10);
+      ctx.lineTo(18, 6);
+      ctx.closePath();
+      ctx.fill();
+
+      // Santa Silhouette & Sack
+      ctx.beginPath();
+      ctx.arc(-8, -11, 6, 0, Math.PI * 2);
+      ctx.arc(4, -13, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Reins connecting sleigh to 3 galloping reindeer
+      const r1x = sx + 56 * scale;
+      const r2x = sx + 96 * scale;
+      const r3x = sx + 136 * scale;
+      ctx.lineWidth = 0.9;
+      ctx.globalAlpha = 0.72;
+      ctx.beginPath();
+      ctx.moveTo(sx + 18 * scale, sy - 6 * scale);
+      ctx.quadraticCurveTo(sx + 75 * scale, sy + 2 * scale, r3x + 12 * scale, sy - 8 * scale);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      this.drawReindeer(ctx, r1x, sy - 2 * scale, scale, time * 11);
+      this.drawReindeer(ctx, r2x, sy - 5 * scale, scale, time * 11 + 1.1);
+      this.drawReindeer(ctx, r3x, sy - 8 * scale, scale, time * 11 + 2.2);
+      ctx.restore();
+    }
+
+    updateAndDrawDroppingGift(ctx, w, h, dt, time, pal) {
+      const g = this.droppingGift;
+      if (!g) return;
+
+      const groundY = h * 0.865;
+      if (g.state === 'falling') {
+        g.y += g.vy * dt;
+        g.x += Math.sin(time * 2.4) * 26 * dt;
+        if (g.y >= groundY) {
+          g.y = groundY;
+          g.state = 'landed';
+        }
+      } else {
+        g.landTimer -= dt;
+        if (g.landTimer < 1.2) g.alpha = Math.max(0, g.landTimer / 1.2);
+        if (g.landTimer <= 0) {
+          this.droppingGift = null;
+          return;
+        }
+      }
+
+      ctx.save();
+      ctx.translate(g.x, g.y);
+      ctx.globalAlpha = g.alpha;
+
+      // Silk Parachute while falling
+      if (g.state === 'falling') {
+        ctx.strokeStyle = 'rgba(243, 214, 155, 0.65)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(-16, -24);
+        ctx.lineTo(-6, -4);
+        ctx.moveTo(16, -24);
+        ctx.lineTo(6, -4);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(247, 240, 226, 0.88)';
+        ctx.beginPath();
+        ctx.arc(0, -24, 17, Math.PI, 0);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Soft Gold Aura so user notices it's clickable
+      const aura = ctx.createRadialGradient(0, 0, 4, 0, 0, 26);
+      aura.addColorStop(0, pal.glow);
+      aura.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(0, 0, 26, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Burgundy Gift Box with Champagne Gold Ribbon
+      ctx.fillStyle = pal.giftMain;
+      ctx.beginPath();
+      ctx.roundRect(-12, -10, 24, 20, 3);
+      ctx.fill();
+
+      ctx.fillStyle = pal.giftRibbon;
+      ctx.fillRect(-2.5, -10, 5, 20);
+      ctx.fillRect(-12, -2, 24, 4);
+      ctx.restore();
+    }
+
+    hitTestDroppingGift(clientX, clientY) {
+      const g = this.droppingGift;
+      if (!g) return false;
+      const dx = clientX - g.x;
+      const dy = clientY - g.y;
+      if (dx * dx + dy * dy <= 32 * 32) {
+        this.playChristmasChime();
+        this.spawnBurst(g.x, g.y, 34);
+        const cb = g.onCatch;
+        this.droppingGift = null;
+        if (typeof cb === 'function') cb();
+        return true;
+      }
+      return false;
+    }
+
+    spawnBurst(x, y, count = 28) {
+      const cols = ['#F3D69B', '#F7F0E2', '#E8B4AD', '#AEDCFF'];
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 55 + Math.random() * 160;
+        this.bursts.push({
+          x, y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp - 45,
+          r: 1.4 + Math.random() * 2.2,
+          alpha: 1,
+          decay: 0.9 + Math.random() * 0.7,
+          color: cols[Math.floor(Math.random() * cols.length)]
+        });
+      }
+    }
+
+    // =========================================================================
+    // WEB AUDIO API CHIMES & MUSIC ANALYSER
+    // =========================================================================
+    ensureAudioCtx() {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!this.audioCtx) this.audioCtx = new Ctx();
+      if (this.audioCtx.state === 'suspended') this.audioCtx.resume().catch(() => {});
+      return this.audioCtx;
+    }
+
+    connectMusicAnalyser(audioEl) {
+      if (this.audioConnected || !audioEl) return;
+      const ctx = this.ensureAudioCtx();
+      if (!ctx) return;
+      try {
+        const src = ctx.createMediaElementSource(audioEl);
+        this.analyser = ctx.createAnalyser();
+        this.analyser.fftSize = 128;
+        this.analyser.smoothingTimeConstant = 0.78;
+        src.connect(this.analyser);
+        this.analyser.connect(ctx.destination);
+        this.audioData = new Uint8Array(this.analyser.frequencyBinCount);
+        this.audioConnected = true;
+      } catch {
+        // Safe fallback
+      }
+    }
+
+    getAudioBeatLevel() {
+      if (!this.analyser || !this.audioData) return 0;
+      this.analyser.getByteFrequencyData(this.audioData);
+      let sum = 0;
+      for (let i = 0; i < 14; i++) sum += this.audioData[i];
+      return Math.min(1, sum / (14 * 220));
+    }
+
+    playChristmasChime() {
+      if (!this.sfxEnabled) return;
+      const ctx = this.ensureAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const notes = [659.25, 830.61, 987.77, 1318.51];
+      notes.forEach((f, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, now + idx * 0.08);
+        gain.gain.setValueAtTime(0.001, now + idx * 0.08);
+        gain.gain.linearRampToValueAtTime(0.075, now + idx * 0.08 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + idx * 0.08 + 0.85);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now + idx * 0.08);
+        osc.stop(now + idx * 0.08 + 0.9);
+      });
+    }
+
+    playSoftSparkle() {
+      if (!this.sfxEnabled) return;
+      const ctx = this.ensureAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(587.33, now);
+      osc.frequency.exponentialRampToValueAtTime(1174.66, now + 0.14);
+      gain.gain.setValueAtTime(0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.19);
+    }
+  }
+
+  window.EnchantedEnvironment = EnchantedEnvironment;
+})();
