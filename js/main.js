@@ -79,15 +79,8 @@
       env.spawnWinterFirework(window.innerWidth * 0.28, window.innerHeight * 0.24);
       setTimeout(() => env.spawnWinterFirework(window.innerWidth * 0.72, window.innerHeight * 0.26), 280);
 
-      // First Santa & 4 Reindeer flyby after 5s, then repeating gracefully every 24s when idle
-      setTimeout(() => {
-        if (!anyModalOpen) env.triggerSanta(() => showToast(randomSantaWish(), 4500));
-      }, 5000);
-      setInterval(() => {
-        if (!anyModalOpen && !document.hidden) {
-          env.triggerSanta(() => showToast(randomSantaWish(), 4500));
-        }
-      }, 24000);
+      // Continuous back-and-forth Santa & 4 Reindeer patrol!
+      env.setSantaCatchCallback(() => showToast(randomSantaWish(), 4500));
 
       // Gentle ambient side parachute gifts drifting down every 14s
       setInterval(() => {
